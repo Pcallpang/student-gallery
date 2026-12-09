@@ -288,7 +288,7 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 
 .fields{display:flex;flex-direction:column;gap:12px}
 .fields [hidden]{display:none}
 .fields label:not([hidden]){display:flex;flex-direction:column;gap:5px;font-size:14px;color:#4A5466}
-.fields input,.fields textarea{border:1px solid #CFCDC4;border-radius:4px;padding:9px 10px;background:#fff;color:var(--ink)}
+.fields input,.fields textarea,.fields select{border:1px solid #CFCDC4;border-radius:4px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit}
 .fields textarea{min-height:84px;resize:vertical;line-height:1.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fields label.agree:not([hidden]){flex-direction:row;align-items:flex-start;gap:8px;line-height:1.5;font-size:13px}
@@ -317,7 +317,15 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 
 .desk .err{color:#ffb4ab}
 .desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .desk label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#c3c6d3}
-.desk input{border:1px solid #434751;border-radius:4px;padding:9px 10px;background:#0f1622;color:#f3f0e8;min-width:0}
+.desk input,.desk select{border:1px solid #434751;border-radius:4px;padding:9px 10px;background:#0f1622;color:#f3f0e8;min-width:0;font:inherit}
+/* 학년·반 고르기 · 화면 숫자판(터치 화면에서 키보드 없이) */
+.klass-pick{display:flex;gap:8px}.klass-pick select{flex:1;min-width:0}
+.fields select:disabled{background:#EDECE6;color:#7C8595}
+.pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.pinpad button{height:44px;border-radius:8px;border:1px solid #CFCDC4;background:#fff;color:var(--ink);font:inherit;font-size:18px;cursor:pointer;touch-action:manipulation}
+.pinpad button:active{background:#E8EAEE}
+.desk .pinpad button{border-color:#434751;background:#0f1622;color:#f3f0e8}.desk .pinpad button:active{background:#1d2738}
+.pinpad[hidden]{display:none}
 .desk .inline{display:flex;gap:8px}
 .desk .inline input{flex:1}
 .desk .btn{align-self:flex-start}
@@ -578,13 +586,13 @@ button.desk-thumb{cursor:pointer}
         <label>제목<input id="fTitle" maxlength="40" required></label>
         <div class="two">
           <label>작가명 (전시에 보여요)<input id="fAuthor" maxlength="20" required placeholder="실명도 별명도 좋아요"></label>
-          <label>학년·반<input id="fClass" maxlength="20" required placeholder="예: 2학년 3반"></label>
+          <label>학년·반<span class="klass-pick"><select id="fGrade" aria-label="학년"></select><select id="fRoom" aria-label="반"></select></span></label>
         </div>
         <div class="two" id="whoWrap">
           <label>번호<input id="fNo" maxlength="3" inputmode="numeric" autocomplete="off"></label>
           <label>이름 (선생님만 봐요)<input id="fName" maxlength="20" autocomplete="off"></label>
         </div>
-        <label id="pinWrap">내 작품 비밀번호 (숫자 4자리, 나중에 고칠 때 써요)<input id="fPin" type="password" maxlength="4" inputmode="numeric" autocomplete="off"></label>
+        <label id="pinWrap">내 작품 비밀번호 (숫자 4자리, 같은 반 친구와 겹치지 않게)<input id="fPin" type="password" maxlength="4" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-pad></label>
         <label>작품 소개<textarea id="fAbout" maxlength="400" placeholder="무엇을, 왜 만들었는지 두세 문장으로 적어 주세요"></textarea></label>
         <label id="urlWrap" hidden>작품 주소 (인터넷에 올린 경우)<input id="fUrl" type="url" placeholder="https://"></label>
         <label id="thumbWrap" hidden>대표 그림 (선택)<input id="fThumb" type="file" accept="image/*"></label>
@@ -610,12 +618,10 @@ button.desk-thumb{cursor:pointer}
   <div class="panel desk" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <div class="desk-top"><h2 id="mTitle">내 작품</h2><button type="button" class="iconbtn" id="mClose" aria-label="닫기"></button></div>
     <form class="desk-login" id="mineForm" novalidate>
-      <p class="note">작품을 올릴 때 적은 학년·반, 번호, 이름과 비밀번호 4자리를 넣어 주세요.</p>
+      <p class="note">작품을 올릴 때 고른 학년·반과 비밀번호 4자리를 넣어 주세요.</p>
       <div class="desk-grid">
-        <label>학년·반<input id="mClass" maxlength="20" placeholder="예: 2학년 3반"></label>
-        <label>번호<input id="mNo" maxlength="3" inputmode="numeric" autocomplete="off"></label>
-        <label>이름<input id="mName" maxlength="20" autocomplete="off"></label>
-        <label>비밀번호 4자리<input id="mPin" type="password" maxlength="4" inputmode="numeric" autocomplete="off"></label>
+        <label>학년·반<span class="klass-pick"><select id="mGrade" aria-label="학년"></select><select id="mRoom" aria-label="반"></select></span></label>
+        <label>비밀번호 4자리<input id="mPin" type="password" maxlength="4" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-pad></label>
       </div>
       <p class="err" id="mErr" role="alert"></p>
       <button type="submit" class="btn blue">내 작품 보기</button>
@@ -2957,6 +2963,10 @@ function hasBannedWord(text){
   for (const ok of BANNED_OK) t = t.split(ok).join('');
   return BANNED.some(w => t.includes(w));
 }
+function klassKey(text){   // "2학년 3반"·"2-03"을 같은 반 "2-3"으로 (서버 _kkey와 같은 규칙)
+  const s = String(text || ''), m = s.match(/(\d+)\D+(\d+)/);
+  return m ? `${+m[1]}-${+m[2]}` : s.replace(/\s+/g, '').toLowerCase();
+}
 function withCsp(html){   // 코딩 작품이 바깥으로 자료를 보내지 못하게. doctype 뒤에 넣어야 표준 모드로 그려진다
   const meta = `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'">`, s = String(html);
   const d = s.match(/^\s*<!doctype[^>]*>/i);
@@ -3123,8 +3133,9 @@ const WHY = {
   limit: `확인을 기다리는 작품이 이미 ${LIMITS.pending}개예요. 선생님이 확인한 뒤에 올려 주세요`,
   pin: '비밀번호는 숫자 4자리예요',
   who: '번호와 이름을 적어 주세요',
-  nomatch: '학년·반, 번호, 이름이나 비밀번호가 맞지 않아요. 잊었으면 선생님께 다시 정해 달라고 하세요',
-  locked: '여러 번 틀려서 10분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요',
+  nomatch: '학년·반이나 비밀번호가 맞지 않아요. 잊었으면 선생님께 다시 정해 달라고 하세요',
+  pintaken: '같은 반 친구가 이미 쓰는 비밀번호예요. 다른 숫자 4자리로 정해 주세요',
+  locked: '여러 번 틀려서 5분 동안 잠겼어요. 잠시 뒤에 다시 해 주세요',
   upload: '파일을 올리지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요',
   html: '그림을 바꾸려면 코딩 작품 파일도 다시 골라 주세요',
   full: '저장하지 못했어요. 브라우저 저장 공간이 가득 찼을 수 있어요',
@@ -3201,6 +3212,8 @@ const localStore = {
   async submit(f, p){
     if (!(await this.settings()).accepting) return { ok: false, why: 'closed' };
     if ((await this.all()).filter(x => statusOf(x) === 'pending' && isOwner(x, f)).length >= MAX_PENDING) return { ok: false, why: 'limit' };
+    for (const x of await this.all())   // 같은 반 다른 학생이 쓰는 비밀번호면 거절
+      if (x.student && klassKey(x.klass) === klassKey(f.klass) && !isOwner(x, f) && x.pinHash === await hashText(f.pin, x.id)) return { ok: false, why: 'pintaken' };
     const now = Date.now(), id = 'u' + now.toString(36);
     const w = { id, type: p.type, title: f.title, author: f.author, klass: f.klass, about: f.about, url: f.url || undefined,
       image: p.image, thumb: p.thumb, html: p.html, fitted: true, status: 'pending', reason: '', submittedAt: now,
@@ -3210,7 +3223,7 @@ const localStore = {
   },
   async owned(me){
     const out = [];
-    for (const w of await this.all()) if (isOwner(w, me) && w.pinHash === await hashText(me.pin, w.id)) out.push(w);
+    for (const w of await this.all()) if (w.student && klassKey(w.klass) === klassKey(me.klass) && w.pinHash === await hashText(me.pin, w.id)) out.push(w);
     return out;
   },
   async mine(me){ const works = await this.owned(me); return works.length ? { ok: true, works } : { ok: false, why: 'nomatch' }; },
@@ -3218,8 +3231,8 @@ const localStore = {
     const cur = (await this.owned(me)).find(x => x.id === w.id);
     if (!cur) return { ok: false, why: 'nomatch' };
     if (!(await this.settings()).accepting) return { ok: false, why: 'closed' };
-    if ((await this.all()).filter(x => x.id !== w.id && statusOf(x) === 'pending' && isOwner(x, me)).length >= MAX_PENDING) return { ok: false, why: 'limit' };
-    const next = { ...cur, title: f.title, author: f.author, klass: f.klass, about: f.about, url: f.url || undefined, status: 'pending', reason: '', submittedAt: Date.now(), reviewedAt: undefined };
+    if ((await this.all()).filter(x => x.id !== w.id && statusOf(x) === 'pending' && isOwner(x, { klass: cur.klass, ...cur.student })).length >= MAX_PENDING) return { ok: false, why: 'limit' };
+    const next = { ...cur, title: f.title, author: f.author, about: f.about, url: f.url || undefined, status: 'pending', reason: '', submittedAt: Date.now(), reviewedAt: undefined };
     if (p) Object.assign(next, { type: p.type, image: p.image, thumb: p.thumb, html: p.html ?? cur.html, fitted: true });
     try { await this.put(next); } catch (e) { return { ok: false, why: 'full' }; }
     return { ok: true };
@@ -3282,7 +3295,7 @@ const serverStore = CONFIG && window.supabase && (() => {
     return true;
   };
   const rpc = async (name, args) => { const { data, error } = await sb.rpc(name, args); return error ? { ok: false, why: 'error' } : data; };
-  const who = me => ({ p_klass: me.klass, p_no: me.no, p_name: me.name, p_pin: me.pin });
+  const who = me => ({ p_klass: me.klass, p_pin: me.pin });   // 학생 확인은 학년·반 + 비밀번호
   const files = async (bucket, id) => ((await sb.storage.from(bucket).list(id)).data || []).map(f => `${id}/${f.name}`);
   return {
     mode: 'server',
@@ -3314,7 +3327,7 @@ const serverStore = CONFIG && window.supabase && (() => {
       return r.ok ? { ok: true, works: r.works.map(x => toWork(x)) } : r;
     },
     async edit(me, w, f, fl){
-      const r = await rpc('edit_work', { p_id: w.id, ...who(me), p_title: f.title, p_author: f.author, p_new_klass: f.klass, p_about: f.about, p_url: f.url || null, p_new_file: !!fl });
+      const r = await rpc('edit_work', { p_id: w.id, ...who(me), p_title: f.title, p_author: f.author, p_about: f.about, p_url: f.url || null, p_new_file: !!fl });
       if (!r.ok) return r;
       if (fl && !(await put(w.id, r.rev, f.type, fl))) return { ok: false, why: 'upload' };
       return { ok: true };
@@ -4062,11 +4075,11 @@ async function openAdd(w){
   $('aTitle').textContent = ed ? '작품 고쳐 다시 내기' : '작품 올리기';
   $('fSubmit').innerHTML = icon('upload', ed ? '다시 내기' : '작품 올리기');
   ['whoWrap', 'pinWrap', 'agreeWrap'].forEach(id => $(id).hidden = ed);   // 신원은 '내 작품'에서 이미 확인했다
-  $('fClass').readOnly = ed;
+  $('fGrade').disabled = $('fRoom').disabled = ed;   // 반은 고쳐 낼 때 바꿀 수 없다(내 작품 찾는 열쇠)
   $('aNote').textContent = '선생님이 확인한 뒤에 전시돼요. 실명과 번호는 선생님만 볼 수 있어요.' + (store.mode === 'local' ? ' 지금은 연습 모드라 이 브라우저 안에만 저장돼요.' : '');
   if (ed){
     pending = { type: w.type, image: w.image, thumb: w.thumb || waitingImg(), html: w.html, auto: false, fresh: false };
-    $('fTitle').value = w.title; $('fAuthor').value = w.author; $('fClass').value = w.klass || ''; $('fAbout').value = w.about || ''; $('fUrl').value = w.url || '';
+    $('fTitle').value = w.title; $('fAuthor').value = w.author; setKlass('f', w.klass); $('fAbout').value = w.about || ''; $('fUrl').value = w.url || '';
     $('previewImg').src = pending.thumb; $('dropName').textContent = '지금 작품 그대로예요. 바꾸려면 새 파일을 고르세요';
     $('urlWrap').hidden = $('thumbWrap').hidden = w.type !== 'code';
   }
@@ -4155,11 +4168,11 @@ $('adder').addEventListener('click', e => { if (e.target === $('adder')) closeAd
 $('addForm').onsubmit = async e => {
   e.preventDefault();
   const fail = (msg, el) => { $('fErr').textContent = msg; if (el) el.focus(); };
-  const title = $('fTitle').value.trim(), author = $('fAuthor').value.trim(), klass = $('fClass').value.trim(), url = $('fUrl').value.trim(), about = $('fAbout').value.trim();
+  const title = $('fTitle').value.trim(), author = $('fAuthor').value.trim(), klass = getKlass('f'), url = $('fUrl').value.trim(), about = $('fAbout').value.trim();
   if (!pending) return fail('먼저 작품 파일을 골라 주세요');
   if (!title) return fail('제목을 적어 주세요', $('fTitle'));
   if (!author) return fail('작가명을 적어 주세요', $('fAuthor'));
-  if (!klass) return fail('학년·반을 적어 주세요', $('fClass'));
+  if (!klass) return fail('학년·반을 골라 주세요', $('fGrade'));
   if (url && !/^https?:\/\//i.test(url)) return fail('작품 주소는 https:// 로 시작해야 해요', $('fUrl'));
   if ([title, author, about].some(hasBannedWord)) return fail('쓸 수 없는 낱말이 들어 있어요. 고쳐서 다시 올려 주세요');
   const f = { type: pending.type, title, author, klass, about, url };
@@ -4188,17 +4201,45 @@ $('addForm').onsubmit = async e => {
   toast(again ? '고친 작품을 다시 냈어요. 선생님 확인을 기다리고 있어요' : '작품을 올렸어요. 선생님 확인을 기다리고 있어요');
 };
 
+/* ---------- 학년·반 고르기 · 화면 숫자판 ---------- */
+const GRADES = 6, ROOMS = 20;
+['f', 'm'].forEach(p => {
+  $(p + 'Grade').innerHTML = '<option value="">학년</option>' + Array.from({ length: GRADES }, (_, i) => `<option value="${i + 1}">${i + 1}학년</option>`).join('');
+  $(p + 'Room').innerHTML = '<option value="">반</option>' + Array.from({ length: ROOMS }, (_, i) => `<option value="${i + 1}">${i + 1}반</option>`).join('');
+});
+const getKlass = p => $(p + 'Grade').value && $(p + 'Room').value ? `${$(p + 'Grade').value}학년 ${$(p + 'Room').value}반` : '';
+function setKlass(p, text){
+  const m = String(text || '').match(/(\d+)\D+(\d+)/);
+  $(p + 'Grade').value = m && +m[1] <= GRADES ? String(+m[1]) : '';
+  $(p + 'Room').value = m && +m[2] <= ROOMS ? String(+m[2]) : '';
+}
+// 터치 화면(손가락)에서는 비밀번호 칸 아래에 숫자판을 붙인다. 키보드가 안 떠도 넣을 수 있게
+const coarse = matchMedia('(pointer: coarse), (any-pointer: coarse)').matches;
+document.querySelectorAll('input[data-pad]').forEach(inp => {
+  const pad = document.createElement('div');
+  pad.className = 'pinpad'; pad.hidden = !coarse; pad.setAttribute('aria-hidden', 'true');
+  pad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '지움', 0, '모두 지움'].map(k => `<button type="button" tabindex="-1" data-k="${k}">${k}</button>`).join('');
+  pad.addEventListener('click', e => {
+    const k = e.target.closest('button')?.dataset.k; if (k == null) return;
+    e.preventDefault();
+    if (k === '지움') inp.value = inp.value.slice(0, -1);
+    else if (k === '모두 지움') inp.value = '';
+    else if (inp.value.length < (+inp.maxLength || 4)) inp.value += k;
+  });
+  inp.after(pad);   // 칸 안에 붙여, 칸이 숨으면 같이 숨는다
+});
+
 /* ---------- 내 작품 (학생) ---------- */
 let me = null, editMe = null;   // 확인된 학생 { klass, no, name, pin, works } · 고쳐 낼 때 쓰는 신원
 const MINE_STATE = { pending: '선생님 확인을 기다려요', approved: '전시 중', rejected: '돌려받음' };
 function openMine(){
   $('mineForm').reset(); $('mErr').textContent = ''; $('mineForm').hidden = false; $('mineList').hidden = true; me = null;
-  $('mine').hidden = false; document.body.style.overflow = 'hidden'; $('mClass').focus();
+  $('mine').hidden = false; document.body.style.overflow = 'hidden'; $('mGrade').focus();
 }
 function closeMine(){ $('mine').hidden = true; $('mineList').innerHTML = ''; me = null; document.body.style.overflow = ''; $('openMine').focus(); }
 function renderMine(){
   const list = me.works.slice().sort((a, b) => (b.submittedAt || b.created) - (a.submittedAt || a.created));
-  $('mineList').innerHTML = `<p class="note">${xml(me.klass)} ${xml(me.no)}번 ${xml(me.name)} 학생의 작품 ${list.length}점</p>` + (list.length ? '<div class="desk-list">' + list.map(w => {
+  $('mineList').innerHTML = `<p class="note">${xml(me.klass)} · 비밀번호가 맞는 작품 ${list.length}점</p>` + (list.length ? '<div class="desk-list">' + list.map(w => {
     const st = statusOf(w);
     return `<article class="desk-item" data-id="${w.id}">
       <div class="desk-thumb"><img alt="" src="${xml(w.thumb || waitingImg())}"></div>
@@ -4213,8 +4254,8 @@ function renderMine(){
 }
 $('mineForm').onsubmit = async e => {
   e.preventDefault(); $('mErr').textContent = '';
-  const who = { klass: $('mClass').value.trim(), no: $('mNo').value.trim(), name: $('mName').value.trim(), pin: $('mPin').value.trim() };
-  if (!who.klass || !who.no || !who.name) return $('mErr').textContent = '학년·반, 번호, 이름을 모두 적어 주세요';
+  const who = { klass: getKlass('m'), pin: $('mPin').value.trim() };
+  if (!who.klass) return $('mErr').textContent = '학년·반을 골라 주세요';
   if (!/^\d{4}$/.test(who.pin)) return $('mErr').textContent = WHY.pin;
   let r;
   try { r = await store.mine(who); } catch (err) { r = { ok: false, why: 'error' }; }
@@ -4225,7 +4266,7 @@ $('mineList').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || !me) return;
   const w = me.works.find(x => x.id === b.closest('[data-id]').dataset.id); if (!w) return;
   if (b.dataset.act === 'edit'){
-    editMe = { klass: me.klass, no: me.no, name: me.name, pin: me.pin };
+    editMe = { klass: me.klass, pin: me.pin };
     $('mine').hidden = true; $('mineList').innerHTML = ''; me = null; openAdd(w); return;
   }
   if (!b.dataset.armed){ b.dataset.armed = '1'; b.querySelector('span').textContent = '한 번 더 누르면 내려요'; return; }
@@ -4336,7 +4377,7 @@ async function deskMain(tab){
       <button type="button" class="btn ghost" data-go="code">학생에게 주소 보여 주기</button>
       ${server ? '' : '<button type="button" class="btn ghost" data-go="settings">설정</button>'}
       <button type="button" class="btn ghost" data-go="yearend">학년말 정리</button>
-      <button type="button" class="btn ghost" data-go="leave">${server ? '로그아웃' : '학생 화면으로'}</button></div>
+      <button type="button" class="btn ghost" data-go="leave">학생 화면으로</button></div>
     <div class="seg" role="group" aria-label="작품 상태">${['pending', 'approved', 'rejected'].map(st => `<button type="button" data-tab="${st}" aria-pressed="${st === deskTab}">${DESK_STATE[st]} ${count(st)}</button>`).join('')}</div>
     ${deskTab === 'pending' && list.length > 1 ? `<div class="desk-tools"><button type="button" class="btn blue" data-go="allok">모두 승인 (${list.length}점)</button></div>` : ''}
     ${list.length ? `<div class="desk-list">${list.map(deskItem).join('')}</div>` : `<p class="desk-empty">${DESK_STATE[deskTab]} 작품이 없어요.</p>`}
@@ -4435,8 +4476,7 @@ $('deskBody').addEventListener('click', async e => {
     await deskMain(); return toast('모든 작품을 지웠어요');
   }
   if (go === 'leave'){
-    await store.logout(); closeDesk(); await refresh();
-    return toast(store.mode === 'server' ? '로그아웃했어요' : '학생 화면으로 돌아왔어요');
+    closeDesk(); return;   // 로그아웃 없이 창만 닫는다(사용자 결정). 로그인은 이 기기에 남는다
   }
   const item = t.closest('.desk-item'), w = item && userWorks.find(x => x.id === item.dataset.id); if (!w) return;
   const more = item.querySelector('.desk-more');

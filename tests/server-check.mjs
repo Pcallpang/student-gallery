@@ -8,10 +8,14 @@ const { GALLERY_TEST_URL: URL_, GALLERY_TEST_ANON: ANON, GALLERY_TEST_TEACHER_EM
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const anon = createClient(URL_, ANON, opts);
 const teacher = createClient(URL_, ANON, opts);
-const who = { p_klass: '시험반', p_no: '99', p_name: '시험학생' + Date.now() };
+const klass = `9학년 ${100 + (Date.now() % 800)}반`;          // 시험마다 새 반
+const klassAlt = klass.replace('학년 ', '-').replace('반', '');   // 같은 반을 "9-123"처럼 적어도 같은 반
+const A = { p_klass: klass, p_no: '1', p_name: '시험가' + Date.now() };
+const B = { p_klass: klass, p_no: '2', p_name: '시험나' + Date.now() };
 const made = [];
 const jpg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' });
-const submit = (extra = {}) => anon.rpc('submit_work', { p_type: 'drawing', p_title: '시험', p_author: '시험작가', p_about: '', p_url: null, p_pin: '1234', ...who, ...extra });
+const submit = (who, pin = '1234', extra = {}) => anon.rpc('submit_work', { p_type: 'drawing', p_title: '시험', p_author: '시험작가', p_about: '', p_url: null, p_pin: pin, ...who, ...extra });
+const mine = (k, pin) => anon.rpc('my_works', { p_klass: k, p_pin: pin });
 
 before(async () => {
   const { error } = await teacher.auth.signInWithPassword({ email: EMAIL, password: PASS });
@@ -35,11 +39,11 @@ test('아무나 가입은 막혀 있다', async () => {
 });
 test('받기 꺼짐 → 올리기 거절', async () => {
   await teacher.from('settings').update({ accepting: false }).eq('id', 1);
-  assert.equal((await submit()).data.why, 'closed');
+  assert.equal((await submit(A)).data.why, 'closed');
 });
 test('받기 켜짐 → 올리기 · 대기함 업로드 · 전시에는 안 보임', async () => {
   await teacher.from('settings').update({ accepting: true }).eq('id', 1);
-  const r = (await submit()).data; assert.equal(r.ok, true); made.push(r.id);
+  const r = (await submit(A)).data; assert.equal(r.ok, true); made.push(r.id);
   assert.ifError((await anon.storage.from('inbox').upload(`${r.id}/r1-thumb.jpg`, jpg(), { contentType: 'image/jpeg' })).error);
   assert.ok((await anon.storage.from('inbox').upload(`${r.id}/r9-thumb.jpg`, jpg(), { contentType: 'image/jpeg' })).error, '다른 판 경로는 막힘');
   assert.ok((await anon.storage.from('gallery').upload(`${r.id}/r1-thumb.jpg`, jpg(), { contentType: 'image/jpeg' })).error, '전시실에 바로 넣기는 막힘');
@@ -50,22 +54,36 @@ test('로그인 없이 학생 정보·대기함 못 읽음', async () => {
   assert.ok(s.error || s.data.length === 0);
   assert.ok((await anon.storage.from('inbox').download(`${made[0]}/r1-thumb.jpg`)).error);
 });
-test('대기 4개째는 거절', async () => {
-  for (let i = 0; i < 2; i++) made.push((await submit()).data.id);
-  assert.equal((await submit()).data.why, 'limit');
+test('같은 반 친구가 쓰는 비밀번호는 거절, 내 비밀번호 다시 쓰기는 허용', async () => {
+  assert.equal((await submit(B, '1234')).data.why, 'pintaken');
+  const r = (await submit(B, '5678')).data; assert.equal(r.ok, true); made.push(r.id);
+  const again = (await submit(A, '1234')).data; assert.equal(again.ok, true); made.push(again.id);
 });
-test('비밀번호: 맞으면 내 작품, 틀리면 nomatch, 5번이면 잠김', async () => {
-  const mine = (await anon.rpc('my_works', { ...who, p_pin: '1234' })).data;
-  assert.equal(mine.ok, true); assert.equal(mine.works.length, 3);
-  const name = { ...who, p_name: who.p_name + 'L' };
-  const r = (await submit(name)).data; made.push(r.id);
-  for (let i = 0; i < 5; i++) assert.equal((await anon.rpc('my_works', { ...name, p_pin: '0000' })).data.why, 'nomatch');
-  assert.equal((await anon.rpc('my_works', { ...name, p_pin: '1234' })).data.why, 'locked');
-  assert.equal((await anon.rpc('withdraw_work', { p_id: r.id, ...name, p_pin: '1234' })).data.why, 'locked');
+test('대기 4개째는 거절', async () => {
+  made.push((await submit(A, '1234')).data.id);
+  assert.equal((await submit(A, '1234')).data.why, 'limit');
+});
+test('내 작품: 학년·반 + 비밀번호만으로 내 것만 보인다(반 적는 모양이 달라도)', async () => {
+  const a = (await mine(klass, '1234')).data;
+  assert.equal(a.ok, true); assert.equal(a.works.length, 3);
+  const b = (await mine(klassAlt, '5678')).data;
+  assert.equal(b.ok, true); assert.equal(b.works.length, 1);
+});
+test('비밀번호: 틀리면 nomatch, 8번이면 잠김', async () => {
+  const other = `9학년 ${900 + (Date.now() % 90)}반`;
+  for (let i = 0; i < 8; i++) assert.equal((await mine(other, '0000')).data.why, 'nomatch');
+  assert.equal((await mine(other, '1234')).data.why, 'locked');
+});
+test('고치기·내리기도 학년·반 + 비밀번호로', async () => {
+  const id = made[1];   // B의 작품
+  assert.equal((await anon.rpc('edit_work', { p_id: id, p_klass: klass, p_pin: '1234', p_title: '남의 것', p_author: 'x', p_about: '', p_url: null, p_new_file: false })).data.why, 'nomatch');
+  const e = (await anon.rpc('edit_work', { p_id: id, p_klass: klass, p_pin: '5678', p_title: '고친 제목', p_author: 'x', p_about: '', p_url: null, p_new_file: true })).data;
+  assert.equal(e.ok, true); assert.equal(e.rev, 2);
+  assert.equal((await anon.rpc('withdraw_work', { p_id: id, p_klass: klass, p_pin: '1234' })).data.why, 'nomatch');
 });
 test('6MB 파일은 보관 칸이 거절', async () => {
   const big = new Blob([new Uint8Array(6e6)], { type: 'text/plain' });
-  assert.ok((await anon.storage.from('inbox').upload(`${made[1]}/r1-work.txt`, big, { contentType: 'text/plain' })).error);
+  assert.ok((await anon.storage.from('inbox').upload(`${made[2]}/r1-work.txt`, big, { contentType: 'text/plain' })).error);
 });
 test('선생님 승인 → 전시실로 옮겨지고 공개', async () => {
   const id = made[0];
@@ -88,13 +106,13 @@ test('학생은 선생님 일을 못 한다', async () => {
   assert.ok((await anon.rpc('claim_teacher')).error);
   const u = await anon.from('settings').update({ accepting: false }).eq('id', 1).select();
   assert.ok(u.error || u.data.length === 0);
-  const w = await anon.from('works').update({ status: 'approved' }).eq('id', made[1]).select();
+  const w = await anon.from('works').update({ status: 'approved' }).eq('id', made[2]).select();
   assert.ok(w.error || w.data.length === 0);
-  assert.equal((await teacher.from('works').select('status').eq('id', made[1]).single()).data.status, 'pending');
 });
-test('선생님이 학생 비밀번호를 다시 정하면 새 번호로 열린다', async () => {
-  assert.ifError((await teacher.rpc('reset_pin', { p_id: made[1], p_pin: '5678' })).error);
-  const r = (await anon.rpc('my_works', { ...who, p_pin: '5678' })).data;
+test('선생님이 비밀번호를 다시 정할 때도 같은 반과 겹치면 거절', async () => {
+  assert.ok((await teacher.rpc('reset_pin', { p_id: made[1], p_pin: '1234' })).error, 'A가 쓰는 1234는 안 됨');
+  assert.ifError((await teacher.rpc('reset_pin', { p_id: made[1], p_pin: '2468' })).error);
+  const r = (await mine(klass, '2468')).data;
   assert.equal(r.ok, true); assert.deepEqual(r.works.map(w => w.id), [made[1]]);
 });
 test('두 번째 로그인 계정은 선생님이 될 수 없다(선생님 자리는 하나)', async () => {

@@ -84,6 +84,20 @@ language sql immutable as $$
          regexp_replace(coalesce(p_name,''), '\s', '', 'g')
 $$;
 
+-- 학년·반 비교용: "2학년 3반", "2-3", "2 학년 3 반"을 모두 "2-3"으로 본다
+create or replace function public._kkey(p text) returns text
+language sql immutable as $$
+  select case when coalesce(p, '') ~ '\d+\D+\d+'
+    then ((regexp_match(p, '(\d+)\D+(\d+)'))[1]::int)::text || '-' || ((regexp_match(p, '(\d+)\D+(\d+)'))[2]::int)::text
+    else lower(regexp_replace(coalesce(p, ''), '\s', '', 'g')) end
+$$;
+
+-- 비밀번호 연속 실패 막기: 같은 반 + 같은 인터넷 주소에서 8번 틀리면 5분 잠금
+create or replace function public._guard_key(p_klass text) returns text
+language sql stable as $$
+  select 'k:' || public._kkey(p_klass) || '|' || coalesce(split_part(current_setting('request.headers', true)::json->>'x-forwarded-for', ',', 1), '')
+$$;
+
 create or replace function public._pin_locked(p_key text) returns boolean
 language sql stable security definer set search_path = public as $$
   select coalesce((select locked_until > now() from public.pin_guard where key = p_key), false)
@@ -97,8 +111,8 @@ begin
   else
     insert into public.pin_guard (key, fails) values (p_key, 1)
     on conflict (key) do update set fails = public.pin_guard.fails + 1;
-    update public.pin_guard set fails = 0, locked_until = now() + interval '10 minutes'
-     where key = p_key and fails >= 5;
+    update public.pin_guard set fails = 0, locked_until = now() + interval '5 minutes'
+     where key = p_key and fails >= 8;
   end if;
 end $$;
 
@@ -108,7 +122,26 @@ language sql stable security definer set search_path = public as $$
    where s.key = p_key and w.status = 'pending' and w.id is distinct from p_except
 $$;
 
--- 학생: 올리기
+-- 같은 반의 다른 학생이 이미 쓰는 비밀번호인가(학년·반+비밀번호만으로 내 작품을 찾으므로 겹치면 안 된다)
+create or replace function public._pin_taken(p_klass text, p_pin text, p_key text) returns boolean
+language sql stable security definer set search_path = public, extensions as $$
+  select exists (select 1 from public.students s
+    where public._kkey(s.klass) = public._kkey(p_klass) and s.key is distinct from p_key and s.pin_hash = crypt(p_pin, s.pin_hash))
+$$;
+
+-- 이 학년·반 + 비밀번호로 열리는 작품인가
+create or replace function public._owns(p_id uuid, p_klass text, p_pin text) returns text
+language sql stable security definer set search_path = public, extensions as $$
+  select s.key from public.students s
+   where s.work_id = p_id and public._kkey(s.klass) = public._kkey(p_klass) and s.pin_hash = crypt(p_pin, s.pin_hash)
+$$;
+
+-- 옛 모양(반·번호·이름·비밀번호) 함수는 지운다
+drop function if exists public.my_works(text, text, text, text);
+drop function if exists public.edit_work(uuid, text, text, text, text, text, text, text, text, text, boolean);
+drop function if exists public.withdraw_work(uuid, text, text, text, text);
+
+-- 학생: 올리기 (실명·번호는 선생님 확인용으로 받는다)
 create or replace function public.submit_work(p_type text, p_title text, p_author text, p_klass text, p_about text, p_url text, p_no text, p_name text, p_pin text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare k text := public._key(p_klass, p_no, p_name); v_id uuid;
@@ -117,6 +150,7 @@ begin
   if coalesce(p_pin, '') !~ '^\d{4}$' then return jsonb_build_object('ok', false, 'why', 'pin'); end if;
   if btrim(coalesce(p_no, '')) = '' or btrim(coalesce(p_name, '')) = '' then return jsonb_build_object('ok', false, 'why', 'who'); end if;
   if public._pending_count(k, null) >= 3 then return jsonb_build_object('ok', false, 'why', 'limit'); end if;
+  if public._pin_taken(p_klass, p_pin, k) then return jsonb_build_object('ok', false, 'why', 'pintaken'); end if;
   insert into public.works (type, title, author, klass, about, url)
   values (p_type, btrim(p_title), btrim(p_author), btrim(p_klass), coalesce(p_about, ''), nullif(btrim(coalesce(p_url, '')), ''))
   returning id into v_id;
@@ -125,54 +159,53 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id, 'rev', 1);
 end $$;
 
--- 학생: 내 작품 보기 (비밀번호가 맞는 작품만)
-create or replace function public.my_works(p_klass text, p_no text, p_name text, p_pin text)
+-- 학생: 내 작품 보기 (학년·반 + 비밀번호)
+create or replace function public.my_works(p_klass text, p_pin text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare k text := public._key(p_klass, p_no, p_name); found jsonb;
+declare g text := public._guard_key(p_klass); found jsonb;
 begin
-  if public._pin_locked(k) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
+  if public._pin_locked(g) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
   select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'type', w.type, 'title', w.title, 'author', w.author,
            'klass', w.klass, 'about', w.about, 'url', w.url, 'status', w.status, 'reason', w.reason,
            'rev', w.rev, 'files_in', w.files_in, 'submitted_at', w.submitted_at) order by w.submitted_at desc), '[]'::jsonb)
     into found
     from public.works w join public.students s on s.work_id = w.id
-   where s.key = k and s.pin_hash = crypt(p_pin, s.pin_hash);
-  perform public._pin_result(k, jsonb_array_length(found) > 0);
+   where public._kkey(s.klass) = public._kkey(p_klass) and s.pin_hash = crypt(p_pin, s.pin_hash);
+  perform public._pin_result(g, jsonb_array_length(found) > 0);
   if jsonb_array_length(found) = 0 then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
   return jsonb_build_object('ok', true, 'works', found);
 end $$;
 
 -- 학생: 고쳐 다시 내기 (p_new_file이면 판 번호를 올리고 새 파일을 받는다)
-create or replace function public.edit_work(p_id uuid, p_klass text, p_no text, p_name text, p_pin text,
-  p_title text, p_author text, p_new_klass text, p_about text, p_url text, p_new_file boolean)
+create or replace function public.edit_work(p_id uuid, p_klass text, p_pin text,
+  p_title text, p_author text, p_about text, p_url text, p_new_file boolean)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare k text := public._key(p_klass, p_no, p_name); ok boolean; v_rev int;
+declare g text := public._guard_key(p_klass); k text; v_rev int;
 begin
   if not (select accepting from public.settings where id = 1) then return jsonb_build_object('ok', false, 'why', 'closed'); end if;
-  if public._pin_locked(k) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
-  select (s.pin_hash = crypt(p_pin, s.pin_hash)) into ok from public.students s where s.work_id = p_id and s.key = k;
-  perform public._pin_result(k, coalesce(ok, false));
-  if not coalesce(ok, false) then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
+  if public._pin_locked(g) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
+  k := public._owns(p_id, p_klass, p_pin);
+  perform public._pin_result(g, k is not null);
+  if k is null then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
   if public._pending_count(k, p_id) >= 3 then return jsonb_build_object('ok', false, 'why', 'limit'); end if;
-  update public.works set title = btrim(p_title), author = btrim(p_author), klass = btrim(p_new_klass),
+  update public.works set title = btrim(p_title), author = btrim(p_author),
          about = coalesce(p_about, ''), url = nullif(btrim(coalesce(p_url, '')), ''),
          status = 'pending', reason = '', reviewed_at = null, submitted_at = now(),
          rev = rev + (case when p_new_file then 1 else 0 end),
          files_in = (case when p_new_file then 'inbox' else files_in end)
    where id = p_id returning rev into v_rev;
-  update public.students set klass = btrim(p_new_klass) where work_id = p_id;
   return jsonb_build_object('ok', true, 'id', p_id, 'rev', v_rev);
 end $$;
 
 -- 학생: 내 작품 내리기
-create or replace function public.withdraw_work(p_id uuid, p_klass text, p_no text, p_name text, p_pin text)
+create or replace function public.withdraw_work(p_id uuid, p_klass text, p_pin text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare k text := public._key(p_klass, p_no, p_name); ok boolean;
+declare g text := public._guard_key(p_klass); k text;
 begin
-  if public._pin_locked(k) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
-  select (s.pin_hash = crypt(p_pin, s.pin_hash)) into ok from public.students s where s.work_id = p_id and s.key = k;
-  perform public._pin_result(k, coalesce(ok, false));
-  if not coalesce(ok, false) then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
+  if public._pin_locked(g) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
+  k := public._owns(p_id, p_klass, p_pin);
+  perform public._pin_result(g, k is not null);
+  if k is null then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
   delete from public.works where id = p_id;
   return jsonb_build_object('ok', true);
 end $$;
@@ -205,8 +238,11 @@ language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public.is_teacher() then raise exception 'teacher only'; end if;
   if coalesce(p_pin, '') !~ '^\d{4}$' then raise exception 'pin must be 4 digits'; end if;
+  if public._pin_taken((select klass from public.students where work_id = p_id), p_pin, (select key from public.students where work_id = p_id)) then
+    raise exception 'pin taken in class' using hint = 'pintaken';
+  end if;
   update public.students set pin_hash = crypt(p_pin, gen_salt('bf', 8)) where work_id = p_id;
-  delete from public.pin_guard where key = (select key from public.students where work_id = p_id);
+  delete from public.pin_guard where key like 'k:' || public._kkey((select klass from public.students where work_id = p_id)) || '|%';
 end $$;
 
 -- 올리기 허락 확인(보관 칸 규칙에서 씀): 받는 중 + 30분 안에 만든 대기 작품의 지금 판 경로만
@@ -222,9 +258,9 @@ $$;
 -- 함수 실행 권한: 슈퍼베이스 기본 권한까지 모두 거둔 뒤 필요한 것만 준다(_로 시작하는 내부 함수는 아무에게도 안 줌)
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.submit_work(text,text,text,text,text,text,text,text,text),
-  public.my_works(text,text,text,text),
-  public.edit_work(uuid,text,text,text,text,text,text,text,text,text,boolean),
-  public.withdraw_work(uuid,text,text,text,text),
+  public.my_works(text,text),
+  public.edit_work(uuid,text,text,text,text,text,text,boolean),
+  public.withdraw_work(uuid,text,text),
   public.can_upload(text), public.is_teacher() to anon, authenticated;
 grant execute on function public.claim_teacher(), public.storage_usage(), public.purge_names(), public.reset_pin(uuid,text) to authenticated;
 

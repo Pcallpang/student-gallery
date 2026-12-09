@@ -47,4 +47,11 @@ test('dataUrlToBlob: jpeg 형식과 크기', () => {
   const b = T.dataUrlToBlob('data:image/jpeg;base64,' + Buffer.from('abc').toString('base64'));
   assert.equal(b.type, 'image/jpeg'); assert.equal(b.size, 3);
 });
+test('klassKey: 학년·반을 적는 모양이 달라도 같은 반', () => {
+  assert.equal(T.klassKey('2학년 3반'), '2-3');
+  assert.equal(T.klassKey('2-03'), '2-3');
+  assert.equal(T.klassKey(' 2 학년 3 반 '), '2-3');
+  assert.notEqual(T.klassKey('2학년 3반'), T.klassKey('2학년 13반'));
+  assert.equal(T.klassKey('미술 A반'), '미술a반');
+});
 test('LIMITS', () => { assert.equal(T.LIMITS.code, 5e6); assert.equal(T.LIMITS.image, 10e6); assert.equal(T.LIMITS.pending, 3); });
