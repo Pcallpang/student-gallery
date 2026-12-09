@@ -18,7 +18,9 @@
 
 ## 먼저 체험해 보기
 
-`index.html`을 그냥 열면 **연습 모드**로 움직입니다. 이 브라우저 안에만 저장되어 다른 기기와는 이어지지 않지만, 올리기·승인 흐름을 모두 해 볼 수 있습니다.
+👉 **체험 주소: https://pcallpang.github.io/student-gallery/** · 설정 도우미: https://pcallpang.github.io/student-gallery/setup.html
+
+체험 주소(또는 `index.html`을 그냥 연 것)는 **연습 모드**로 움직입니다. 이 브라우저 안에만 저장되어 다른 기기와는 이어지지 않지만, 올리기·승인 흐름을 모두 해 볼 수 있습니다.
 
 ## 설치 (선생님 한 분당 한 번)
 
@@ -97,4 +99,6 @@
 ## 만든 사람과 라이선스
 
 - 코드: MIT 라이선스(`LICENSE`). 함께 들어 있는 글꼴·도구의 출처는 `NOTICE.md`를 보세요.
+- 단, **성운 배경 셰이더는 MIT 적용 제외**(원작 조건, 비상업 목적)입니다. 자세한 내용은 `NOTICE.md`.
+- 모자이크 배경·작품 해설 카드는 21st.dev의 Kedhareswer Naidu 작품(MIT)을 옮긴 것입니다.
 - 개발자용 시험: `tests` 폴더에서 `npm install` 뒤 `npm test`(순수 도구·설정 도우미), 서버 잠금 시험은 `GALLERY_TEST_*` 환경변수를 넣고 `node --test --test-concurrency=1 server-check.mjs`.
