@@ -4602,7 +4602,7 @@ void main(){
   }
   float dist=distance(fc,iResolution*.5),radius=min(iResolution.x,iResolution.y)*.5;
   col=mix(col*.3,col,smoothstep(radius*.3,radius*.5,dist));         // 작품이 놓이는 가운데는 어둡게
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(col*.75,1.);   // 전체 밝기 75%: 작품이 배경에 묻히지 않게(2026-12-10 사용자 요청)
 }`;
   const sh = (type, s) => { const o = gl.createShader(type); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const pr = gl.createProgram();
