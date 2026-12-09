@@ -3863,7 +3863,8 @@ const RD = (() => {
   function build(i){
     const w = shown[i], about = w.about && w.about.trim() ? w.about : '작품 소개가 아직 없어요.';
     const author = (w.author || '이름 미입력') + (w.klass ? ' · ' + w.klass : '');
-    const label = w.type === 'code' && hasCode(w) ? '실행해 보기' : '크게 보기';
+    const label = w.type === 'code' && hasCode(w) ? '실행해 보기' : '';   // 그림은 단추 없이 그림을 눌러 크게 본다(사용자 결정)
+    const gbtn = label ? `<span class="rmc-gbtn">${label}</span>` : '';
     const multi = shown.length > 1;
     const near = multi ? [-1, 0, 1].map(d => shown[(i + d + shown.length) % shown.length]) : [w];
     n = near.length; stats = statsOf(w, i);
@@ -3871,13 +3872,13 @@ const RD = (() => {
     card.setAttribute('aria-label', `${w.title}, ${author}`);
     card.innerHTML = `
       <div class="rmc-ghost rmc-ghost-a" aria-hidden="true">
-        <div class="rmc-head"><div class="rmc-headtxt"><span class="rmc-t" style="font-size:25px">${xml(w.title)}</span><span class="rmc-a">${xml(author)}</span></div><span class="rmc-gbtn">${label}</span></div>
+        <div class="rmc-head"><div class="rmc-headtxt"><span class="rmc-t" style="font-size:25px">${xml(w.title)}</span><span class="rmc-a">${xml(author)}</span></div>${gbtn}</div>
         <div class="rmc-gstats">${stats.map((s, k) => `<div style="position:relative">${k ? '<span class="rmc-gdiv" style="position:absolute;left:0;top:2px;bottom:2px;width:1px"></span>' : ''}<div class="rmc-gstat"><span class="rmc-gs">${statBlock(s)}</span></div></div>`).join('')}</div>
       </div>
       <div class="rmc-ghost rmc-ghost-b" aria-hidden="true">
         <div class="rmc-gframe"></div>
         <div class="rmc-body"><span class="rmc-t" style="font-size:29px">${xml(w.title)}</span><span class="rmc-a">${xml(author)}</span><p class="rmc-syn">${xml(about)}</p>
-          <div class="rmc-foot"><div class="rmc-gstats">${shownStats.map(s => `<div class="rmc-gstat"><span class="rmc-gs">${statBlock(s)}</span></div>`).join('')}</div><span class="rmc-gbtn">${label}</span></div></div>
+          <div class="rmc-foot"><div class="rmc-gstats">${shownStats.map(s => `<div class="rmc-gstat"><span class="rmc-gs">${statBlock(s)}</span></div>`).join('')}</div>${gbtn}</div></div>
       </div>
       <div class="rmc-frame" data-l="frame">
         ${near.map((x, j) => `<img class="rmc-slide" data-l="slide" src="${xml(x.image || x.thumb)}" alt="${j === (multi ? 1 : 0) ? xml(x.title) : ''}" draggable="false">`).join('')}
@@ -3891,12 +3892,12 @@ const RD = (() => {
       <p class="rmc-live rmc-syn" data-l="syn" style="margin:0;opacity:0;z-index:1">${xml(about)}</p>
       ${stats.map(s => `<div class="rmc-live rmc-ink" data-l="stat" style="z-index:2"><span class="rmc-inkl">${statBlock(s)}</span><span class="rmc-inkd" aria-hidden="true">${statBlock(s)}</span></div>`).join('')}
       ${stats.slice(1).map(() => '<div class="rmc-live rmc-div" data-l="div" style="width:1px;z-index:2" aria-hidden="true"></div>').join('')}
-      <div class="rmc-btnshadow" data-l="btnShadow" aria-hidden="true"></div>
-      <button type="button" class="rmc-btn" data-l="btn"><span class="rmc-glass" data-l="glass"></span><span class="rmc-solid" data-l="solid"></span><span class="rmc-bl rmc-bl-l" data-l="labelL">${label}</span><span class="rmc-bl rmc-bl-d" data-l="labelD" aria-hidden="true">${label}</span></button>`;
+      ${label ? `<div class="rmc-btnshadow" data-l="btnShadow" aria-hidden="true"></div>
+      <button type="button" class="rmc-btn" data-l="btn"><span class="rmc-glass" data-l="glass"></span><span class="rmc-solid" data-l="solid"></span><span class="rmc-bl rmc-bl-l" data-l="labelL">${label}</span><span class="rmc-bl rmc-bl-d" data-l="labelD" aria-hidden="true">${label}</span></button>` : ''}`;
     const one = k => card.querySelector(`[data-l="${k}"]`), all = k => [...card.querySelectorAll(`[data-l="${k}"]`)];
     L = { frame: one('frame'), scrim: one('scrim'), ctl: one('ctl'), title: one('title'), author: one('author'), syn: one('syn'), btn: one('btn'), btnShadow: one('btnShadow'),
       glass: one('glass'), solid: one('solid'), labelL: one('labelL'), labelD: one('labelD'), slides: all('slide'), stats: all('stat'), dividers: all('div') };
-    L.btn.onclick = e => { e.stopPropagation(); openBig(); };
+    if (L.btn) L.btn.onclick = e => { e.stopPropagation(); openBig(); };
     card.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); go(+b.dataset.go); });
     L.frame.onclick = e => { if (e.target.closest('button')) return; toggle(); };
     measure();
@@ -3924,11 +3925,13 @@ const RD = (() => {
     place(L.title, t); L.title.style.width = t.w + 1 + 'px'; L.title.style.fontSize = lerp(25, 29, mt) + 'px'; inkClip(L.title, t, fb);
     const a = at(geo.author, mt);
     place(L.author, a); L.author.style.width = a.w + 1 + 'px'; inkClip(L.author, a, fb);
-    const b = at(geo.btn, mb), cut = inkCut(b.y, b.h, fb);
-    for (const el of [L.btn, L.btnShadow]){ place(el, b); el.style.width = b.w + 'px'; el.style.height = b.h + 'px'; }
-    L.btnShadow.style.opacity = String(cut[1] / Math.max(b.h, 1));
-    const top = `inset(0 0 ${cut[0]}px 0)`, bottom = `inset(${cut[1]}px 0 0 0)`;
-    L.glass.style.clipPath = top; L.labelL.style.clipPath = top; L.solid.style.clipPath = bottom; L.labelD.style.clipPath = bottom;
+    if (L.btn){
+      const b = at(geo.btn, mb), cut = inkCut(b.y, b.h, fb);
+      for (const el of [L.btn, L.btnShadow]){ place(el, b); el.style.width = b.w + 'px'; el.style.height = b.h + 'px'; }
+      L.btnShadow.style.opacity = String(cut[1] / Math.max(b.h, 1));
+      const top = `inset(0 0 ${cut[0]}px 0)`, bottom = `inset(${cut[1]}px 0 0 0)`;
+      L.glass.style.clipPath = top; L.labelL.style.clipPath = top; L.solid.style.clipPath = bottom; L.labelD.style.clipPath = bottom;
+    }
     geo.stats.forEach((p, i) => {
       const el = L.stats[i]; if (!el) return;
       const r = at(p, m); place(el, r);
