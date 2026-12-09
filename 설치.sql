@@ -159,21 +159,27 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id, 'rev', 1);
 end $$;
 
--- 학생: 내 작품 보기 (학년·반 + 비밀번호)
-create or replace function public.my_works(p_klass text, p_pin text)
+-- 학생: 우리 반 작품 보기 (학년·반만. 상태·돌려받은 이유까지 보이고, 고치기·내리기는 비밀번호)
+drop function if exists public.my_works(text, text);
+create or replace function public.my_works(p_klass text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('ok', true, 'works', coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'type', w.type, 'title', w.title, 'author', w.author,
+           'klass', w.klass, 'about', w.about, 'url', w.url, 'status', w.status, 'reason', w.reason,
+           'rev', w.rev, 'files_in', w.files_in, 'submitted_at', w.submitted_at) order by w.submitted_at desc), '[]'::jsonb))
+    from public.works w join public.students s on s.work_id = w.id
+   where public._kkey(s.klass) = public._kkey(p_klass)
+$$;
+
+-- 학생: 고치기·내리기 전에 이 작품의 비밀번호가 맞는지
+create or replace function public.check_work_pin(p_id uuid, p_klass text, p_pin text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare g text := public._guard_key(p_klass); found jsonb;
+declare g text := public._guard_key(p_klass); k text;
 begin
   if public._pin_locked(g) then return jsonb_build_object('ok', false, 'why', 'locked'); end if;
-  select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'type', w.type, 'title', w.title, 'author', w.author,
-           'klass', w.klass, 'about', w.about, 'url', w.url, 'status', w.status, 'reason', w.reason,
-           'rev', w.rev, 'files_in', w.files_in, 'submitted_at', w.submitted_at) order by w.submitted_at desc), '[]'::jsonb)
-    into found
-    from public.works w join public.students s on s.work_id = w.id
-   where public._kkey(s.klass) = public._kkey(p_klass) and s.pin_hash = crypt(p_pin, s.pin_hash);
-  perform public._pin_result(g, jsonb_array_length(found) > 0);
-  if jsonb_array_length(found) = 0 then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
-  return jsonb_build_object('ok', true, 'works', found);
+  k := public._owns(p_id, p_klass, p_pin);
+  perform public._pin_result(g, k is not null);
+  if k is null then return jsonb_build_object('ok', false, 'why', 'nomatch'); end if;
+  return jsonb_build_object('ok', true);
 end $$;
 
 -- 학생: 고쳐 다시 내기 (p_new_file이면 판 번호를 올리고 새 파일을 받는다)
@@ -258,7 +264,7 @@ $$;
 -- 함수 실행 권한: 슈퍼베이스 기본 권한까지 모두 거둔 뒤 필요한 것만 준다(_로 시작하는 내부 함수는 아무에게도 안 줌)
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.submit_work(text,text,text,text,text,text,text,text,text),
-  public.my_works(text,text),
+  public.my_works(text), public.check_work_pin(uuid,text,text),
   public.edit_work(uuid,text,text,text,text,text,text,boolean),
   public.withdraw_work(uuid,text,text),
   public.can_upload(text), public.is_teacher() to anon, authenticated;

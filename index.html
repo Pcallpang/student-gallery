@@ -618,13 +618,12 @@ button.desk-thumb{cursor:pointer}
   <div class="panel desk" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <div class="desk-top"><h2 id="mTitle">내 작품</h2><button type="button" class="iconbtn" id="mClose" aria-label="닫기"></button></div>
     <form class="desk-login" id="mineForm" novalidate>
-      <p class="note">작품을 올릴 때 고른 학년·반과 비밀번호 4자리를 넣어 주세요.</p>
+      <p class="note">작품을 올릴 때 고른 학년·반을 고르세요. 고치거나 내릴 때만 비밀번호를 물어요.</p>
       <div class="desk-grid">
         <label>학년·반<span class="klass-pick"><select id="mGrade" aria-label="학년"></select><select id="mRoom" aria-label="반"></select></span></label>
-        <label>비밀번호 4자리<input id="mPin" type="password" maxlength="4" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-pad></label>
       </div>
       <p class="err" id="mErr" role="alert"></p>
-      <button type="submit" class="btn blue">내 작품 보기</button>
+      <button type="submit" class="btn blue">우리 반 작품 보기</button>
     </form>
     <div class="desk-main" id="mineList" hidden></div>
   </div>
@@ -3226,7 +3225,8 @@ const localStore = {
     for (const w of await this.all()) if (w.student && klassKey(w.klass) === klassKey(me.klass) && w.pinHash === await hashText(me.pin, w.id)) out.push(w);
     return out;
   },
-  async mine(me){ const works = await this.owned(me); return works.length ? { ok: true, works } : { ok: false, why: 'nomatch' }; },
+  async mine(me){ return { ok: true, works: (await this.all()).filter(w => w.student && klassKey(w.klass) === klassKey(me.klass)) }; },
+  async checkPin(me, w){ return (await this.owned(me)).some(x => x.id === w.id) ? { ok: true } : { ok: false, why: 'nomatch' }; },
   async edit(me, w, f, p){
     const cur = (await this.owned(me)).find(x => x.id === w.id);
     if (!cur) return { ok: false, why: 'nomatch' };
@@ -3323,7 +3323,7 @@ const serverStore = CONFIG && window.supabase && (() => {
       return { ok: true, id: r.id };
     },
     async mine(me){
-      const r = await rpc('my_works', who(me));
+      const r = await rpc('my_works', { p_klass: me.klass });
       return r.ok ? { ok: true, works: r.works.map(x => toWork(x)) } : r;
     },
     async edit(me, w, f, fl){
@@ -3333,6 +3333,7 @@ const serverStore = CONFIG && window.supabase && (() => {
       return { ok: true };
     },
     async withdraw(me, w){ return rpc('withdraw_work', { p_id: w.id, ...who(me) }); },
+    async checkPin(me, w){ return rpc('check_work_pin', { p_id: w.id, ...who(me) }); },
 
     needsSetup(){ return false; },
     async login(email, pass){
@@ -4215,22 +4216,23 @@ function setKlass(p, text){
 }
 // 터치 화면(손가락)에서는 비밀번호 칸 아래에 숫자판을 붙인다. 키보드가 안 떠도 넣을 수 있게
 const coarse = matchMedia('(pointer: coarse), (any-pointer: coarse)').matches;
-document.querySelectorAll('input[data-pad]').forEach(inp => {
+function attachPad(inp){
   const pad = document.createElement('div');
   pad.className = 'pinpad'; pad.hidden = !coarse; pad.setAttribute('aria-hidden', 'true');
   pad.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '지움', 0, '모두 지움'].map(k => `<button type="button" tabindex="-1" data-k="${k}">${k}</button>`).join('');
   pad.addEventListener('click', e => {
     const k = e.target.closest('button')?.dataset.k; if (k == null) return;
-    e.preventDefault();
+    e.preventDefault(); e.stopPropagation();
     if (k === '지움') inp.value = inp.value.slice(0, -1);
     else if (k === '모두 지움') inp.value = '';
     else if (inp.value.length < (+inp.maxLength || 4)) inp.value += k;
   });
   inp.after(pad);   // 칸 안에 붙여, 칸이 숨으면 같이 숨는다
-});
+}
+document.querySelectorAll('input[data-pad]').forEach(attachPad);
 
-/* ---------- 내 작품 (학생) ---------- */
-let me = null, editMe = null;   // 확인된 학생 { klass, no, name, pin, works } · 고쳐 낼 때 쓰는 신원
+/* ---------- 내 작품 (학생): 학년·반만 고르면 그 반 작품이 보이고, 고치기·내리기는 그 작품의 비밀번호로 ---------- */
+let me = null, editMe = null;   // 고른 반 { klass, works } · 고쳐 낼 때 쓰는 신원 { klass, pin }
 const MINE_STATE = { pending: '선생님 확인을 기다려요', approved: '전시 중', rejected: '돌려받음' };
 function openMine(){
   $('mineForm').reset(); $('mErr').textContent = ''; $('mineForm').hidden = false; $('mineList').hidden = true; me = null;
@@ -4239,7 +4241,8 @@ function openMine(){
 function closeMine(){ $('mine').hidden = true; $('mineList').innerHTML = ''; me = null; document.body.style.overflow = ''; $('openMine').focus(); }
 function renderMine(){
   const list = me.works.slice().sort((a, b) => (b.submittedAt || b.created) - (a.submittedAt || a.created));
-  $('mineList').innerHTML = `<p class="note">${xml(me.klass)} · 비밀번호가 맞는 작품 ${list.length}점</p>` + (list.length ? '<div class="desk-list">' + list.map(w => {
+  $('mineList').innerHTML = `<div class="desk-tools"><span class="note">${xml(me.klass)} 작품 ${list.length}점 · 고치거나 내릴 때 비밀번호를 물어요</span><button type="button" class="btn ghost" data-act="back">다른 반 고르기</button></div>`
+    + (list.length ? '<div class="desk-list">' + list.map(w => {
     const st = statusOf(w);
     return `<article class="desk-item" data-id="${w.id}">
       <div class="desk-thumb"><img alt="" src="${xml(w.thumb || waitingImg())}"></div>
@@ -4248,31 +4251,48 @@ function renderMine(){
         ${st === 'rejected' && w.reason ? `<p class="reason">선생님 말씀: ${xml(w.reason)}</p>` : ''}</div>
       <div class="desk-acts"><button type="button" class="btn blue" data-act="edit">${icon('pencil', st === 'rejected' ? '고쳐 다시 내기' : '고치기')}</button>
         <button type="button" class="btn danger" data-act="del">${icon('trash', '내리기')}</button></div>
+      <div class="desk-more" hidden></div>
     </article>`;
-  }).join('') + '</div>' : '<p class="desk-empty">남아 있는 작품이 없어요.</p>');
+  }).join('') + '</div>' : '<p class="desk-empty">아직 이 반 작품이 없어요.</p>');
   $('mineList').hidden = false;
 }
 $('mineForm').onsubmit = async e => {
   e.preventDefault(); $('mErr').textContent = '';
-  const who = { klass: getKlass('m'), pin: $('mPin').value.trim() };
-  if (!who.klass) return $('mErr').textContent = '학년·반을 골라 주세요';
-  if (!/^\d{4}$/.test(who.pin)) return $('mErr').textContent = WHY.pin;
+  const klass = getKlass('m');
+  if (!klass) return $('mErr').textContent = '학년·반을 골라 주세요';
   let r;
-  try { r = await store.mine(who); } catch (err) { r = { ok: false, why: 'error' }; }
+  try { r = await store.mine({ klass }); } catch (err) { r = { ok: false, why: 'error' }; }
   if (!r.ok) return $('mErr').textContent = whyText(r.why);
-  me = { ...who, works: r.works }; $('mineForm').hidden = true; renderMine();
+  me = { klass, works: r.works }; $('mineForm').hidden = true; renderMine();
 };
+// 고치기·내리기를 누르면 그 작품 아래에 비밀번호 칸이 열린다
+function askPin(item, want){
+  const more = item.querySelector('.desk-more');
+  if (!more.hidden && more.dataset.want === want){ more.hidden = true; more.innerHTML = ''; return; }
+  more.dataset.want = want; more.hidden = false;
+  more.innerHTML = `<div class="desk-form"><label>이 작품의 비밀번호 4자리<input class="pin-input" type="password" maxlength="4" inputmode="numeric" enterkeyhint="done" autocomplete="off"></label>
+    <p class="err" role="alert"></p><button type="button" class="btn ${want === 'del' ? 'danger' : 'blue'}" data-act="pinok">${want === 'del' ? '확인하고 내리기' : '확인하고 고치기'}</button></div>`;
+  const inp = more.querySelector('input'); attachPad(inp); inp.focus();
+  inp.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); more.querySelector('[data-act="pinok"]').click(); } };
+}
 $('mineList').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || !me) return;
-  const w = me.works.find(x => x.id === b.closest('[data-id]').dataset.id); if (!w) return;
-  if (b.dataset.act === 'edit'){
-    editMe = { klass: me.klass, pin: me.pin };
+  if (b.dataset.act === 'back'){ openMine(); return; }
+  const item = b.closest('[data-id]'), w = item && me.works.find(x => x.id === item.dataset.id); if (!w) return;
+  if (b.dataset.act === 'edit' || b.dataset.act === 'del') return askPin(item, b.dataset.act);
+  if (b.dataset.act !== 'pinok') return;
+  const more = item.querySelector('.desk-more'), err = more.querySelector('.err'), pin = more.querySelector('.pin-input').value.trim();
+  if (!/^\d{4}$/.test(pin)) return err.textContent = WHY.pin;
+  const who = { klass: me.klass, pin };
+  b.disabled = true;
+  let r;
+  try { r = more.dataset.want === 'del' ? await store.withdraw(who, w) : await store.checkPin(who, w); } catch (er) { r = { ok: false, why: 'error' }; }
+  b.disabled = false;
+  if (!r.ok) return err.textContent = r.why === 'nomatch' ? '이 작품의 비밀번호가 아니에요' : whyText(r.why);
+  if (more.dataset.want === 'edit'){
+    editMe = who;
     $('mine').hidden = true; $('mineList').innerHTML = ''; me = null; openAdd(w); return;
   }
-  if (!b.dataset.armed){ b.dataset.armed = '1'; b.querySelector('span').textContent = '한 번 더 누르면 내려요'; return; }
-  let r;
-  try { r = await store.withdraw(me, w); } catch (err) { r = { ok: false, why: 'error' }; }
-  if (!r.ok) return toast(whyText(r.why));
   me.works = me.works.filter(x => x.id !== w.id);
   await refresh(); renderMine(); toast('작품을 내렸어요');
 });

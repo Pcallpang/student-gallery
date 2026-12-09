@@ -15,7 +15,8 @@ const B = { p_klass: klass, p_no: '2', p_name: '시험나' + Date.now() };
 const made = [];
 const jpg = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' });
 const submit = (who, pin = '1234', extra = {}) => anon.rpc('submit_work', { p_type: 'drawing', p_title: '시험', p_author: '시험작가', p_about: '', p_url: null, p_pin: pin, ...who, ...extra });
-const mine = (k, pin) => anon.rpc('my_works', { p_klass: k, p_pin: pin });
+const mine = k => anon.rpc('my_works', { p_klass: k });
+const check = (id, k, pin) => anon.rpc('check_work_pin', { p_id: id, p_klass: k, p_pin: pin });
 
 before(async () => {
   const { error } = await teacher.auth.signInWithPassword({ email: EMAIL, password: PASS });
@@ -63,16 +64,19 @@ test('대기 4개째는 거절', async () => {
   made.push((await submit(A, '1234')).data.id);
   assert.equal((await submit(A, '1234')).data.why, 'limit');
 });
-test('내 작품: 학년·반 + 비밀번호만으로 내 것만 보인다(반 적는 모양이 달라도)', async () => {
-  const a = (await mine(klass, '1234')).data;
-  assert.equal(a.ok, true); assert.equal(a.works.length, 3);
-  const b = (await mine(klassAlt, '5678')).data;
-  assert.equal(b.ok, true); assert.equal(b.works.length, 1);
+test('우리 반 작품: 학년·반만으로 보인다(반 적는 모양이 달라도), 실명은 없다', async () => {
+  const a = (await mine(klass)).data;
+  assert.equal(a.ok, true); assert.equal(a.works.length, 4);
+  assert.equal((await mine(klassAlt)).data.works.length, 4);
+  assert.ok(!JSON.stringify(a).includes(A.p_name), '실명은 안 나온다');
 });
-test('비밀번호: 틀리면 nomatch, 8번이면 잠김', async () => {
+test('고치기 전 비밀번호 확인: 맞으면 ok, 남의 것이면 nomatch, 8번 틀리면 잠김', async () => {
+  assert.equal((await check(made[1], klass, '5678')).data.ok, true);
+  assert.equal((await check(made[1], klass, '1234')).data.why, 'nomatch');
   const other = `9학년 ${900 + (Date.now() % 90)}반`;
-  for (let i = 0; i < 8; i++) assert.equal((await mine(other, '0000')).data.why, 'nomatch');
-  assert.equal((await mine(other, '1234')).data.why, 'locked');
+  const c = (await submit({ p_klass: other, p_no: '3', p_name: '시험다' + Date.now() }, '1111')).data; made.push(c.id);
+  for (let i = 0; i < 8; i++) assert.equal((await check(c.id, other, '0000')).data.why, 'nomatch');
+  assert.equal((await check(c.id, other, '1111')).data.why, 'locked');
 });
 test('고치기·내리기도 학년·반 + 비밀번호로', async () => {
   const id = made[1];   // B의 작품
@@ -112,8 +116,7 @@ test('학생은 선생님 일을 못 한다', async () => {
 test('선생님이 비밀번호를 다시 정할 때도 같은 반과 겹치면 거절', async () => {
   assert.ok((await teacher.rpc('reset_pin', { p_id: made[1], p_pin: '1234' })).error, 'A가 쓰는 1234는 안 됨');
   assert.ifError((await teacher.rpc('reset_pin', { p_id: made[1], p_pin: '2468' })).error);
-  const r = (await mine(klass, '2468')).data;
-  assert.equal(r.ok, true); assert.deepEqual(r.works.map(w => w.id), [made[1]]);
+  assert.equal((await check(made[1], klass, '2468')).data.ok, true);
 });
 test('두 번째 로그인 계정은 선생님이 될 수 없다(선생님 자리는 하나)', async () => {
   const { count } = await teacher.from('teachers').select('*', { count: 'exact', head: true });
