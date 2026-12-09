@@ -9,9 +9,12 @@
 | qrcode-generator 1.4.4 | MIT (Copyright (c) 2009 Kazuhiko Arase) | https://github.com/kazuhikoarase/qrcode-generator |
 | 아이콘 | ISC (Lucide) | https://lucide.dev |
 
+## 확인 중인 것 (공개 전에 정리)
+
+- **성운 배경 셰이더**: 21st.dev 공유 컴포넌트 「liquid Shader」(InteractiveNebulaShader)를 three.js 없이 옮긴 것입니다. 그 안의 공식은 Shadertoy 작품(`wdjSRc`) 계열로 보이며, 원작의 라이선스는 아직 확인하지 못했습니다(Shadertoy 기본은 CC BY-NC-SA 3.0).
+
 ## 새로 짠 것
 
-- **성운 배경 셰이더**: 처음에는 21st.dev의 공유 컴포넌트를 옮겨 썼으나, 그 안의 공식이 Shadertoy 작품(`wdjSRc`)에서 온 것이라 기본 라이선스(CC BY-NC-SA 3.0)가 MIT 공개와 맞지 않았습니다. 그래서 값 잡음 구름과 빛나는 고리 방식으로 같은 분위기를 새로 짰습니다(MIT).
 - **반짝이 배경**: tsparticles(MIT) 기반 예시의 느낌(알갱이 수·색·속도)을 참고해 캔버스 코드로 새로 짰습니다. 원본 코드는 들어 있지 않습니다.
 
 ※ 'QR Code'는 DENSO WAVE INCORPORATED의 등록 상표입니다.
