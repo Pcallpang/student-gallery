@@ -14,7 +14,11 @@ test('readConfig: 빈 설정이면 null(연습 모드)', () => {
 });
 test('readConfig: 주소·열쇠가 있으면 객체', () => {
   const c = T.readConfig('{"url":"https://abc.supabase.co/","anonKey":"k","name":"우리 전시관"}');
-  assert.deepEqual({ ...c }, { url: 'https://abc.supabase.co', anonKey: 'k', name: '우리 전시관' });
+  assert.deepEqual({ ...c }, { url: 'https://abc.supabase.co', anonKey: 'k', name: '우리 전시관', teacherEmail: '' });
+});
+test('readConfig: 선생님 이메일이 있으면 담는다(비밀번호만으로 로그인)', () => {
+  const c = T.readConfig('{"url":"https://abc.supabase.co","anonKey":"k","name":"x","teacherEmail":" T@School.kr "}');
+  assert.equal(c.teacherEmail, 't@school.kr');
 });
 test('readConfig: 깨진 글은 null', () => { assert.equal(T.readConfig('{oops'), null); });
 

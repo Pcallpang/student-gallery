@@ -15,10 +15,13 @@ const jwt = role => 'eyJhbGciOiJIUzI1NiJ9.' + Buffer.from(JSON.stringify({ role,
 test('setup.html 스크립트 안에 </script> 글자가 없다(있으면 브라우저가 스크립트를 끊는다)', () => {
   assert.equal(src.split('</script>').length - 1, 1);
 });
+test('injectConfig: 선생님 이메일 모양 검사', () => {
+  assert.throws(() => T.injectConfig(page, { url: 'https://abc.supabase.co', anonKey: jwt('anon'), name: 'x', teacherEmail: 'abc' }), /이메일/);
+});
 test('injectConfig: 설정 블록과 제목만 바뀐다', () => {
-  const out = T.injectConfig(page, { url: 'https://abc.supabase.co/', anonKey: jwt('anon'), name: '청북고 전시관' });
+  const out = T.injectConfig(page, { url: 'https://abc.supabase.co/', anonKey: jwt('anon'), name: '청북고 전시관', teacherEmail: 'Teacher@School.kr' });
   const cfg = JSON.parse(block(out));
-  assert.deepEqual(cfg, { url: 'https://abc.supabase.co', anonKey: jwt('anon'), name: '청북고 전시관' });
+  assert.deepEqual(cfg, { url: 'https://abc.supabase.co', anonKey: jwt('anon'), name: '청북고 전시관', teacherEmail: 'teacher@school.kr' });
   const rest = s => s.replace(/id="gallery-config">.*?<\/script>/, '').replace(/<title>[^<]*<\/title>/, '');
   assert.equal(rest(out), rest(page));
 });
