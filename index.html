@@ -3312,7 +3312,7 @@ const allWorks = () => {   // 전시는 승인된 작품만. 서버 모드에서
 function buildWall(){
   const wall = $('wall');
   shown = allWorks().filter(w => filter === 'all' || w.type === filter);
-  $('count').textContent = `학생 작품 전시관, 작품 ${shown.length}점`;
+  $('count').textContent = `${CONFIG ? CONFIG.name : '학생 작품 전시관'}, 작품 ${shown.length}점`;
   wall.innerHTML = '';
   if (!shown.length){
     wall.innerHTML = `<p class="empty">아직 ${filter === 'code' ? '코딩' : '그림'} 작품이 없어요.<br>오른쪽 위 ‘작품 올리기’로 첫 작품을 올려 보세요.</p>`;
