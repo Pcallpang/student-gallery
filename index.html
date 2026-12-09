@@ -443,7 +443,10 @@ button.desk-thumb{cursor:pointer}
 .rmc-div{background:rgba(255,255,255,.28)}
 .rmc-frame{position:absolute;left:0;top:0;overflow:hidden;background:#1a1c1f;z-index:0;cursor:zoom-in}
 .rmc-card[data-open="false"] .rmc-frame{cursor:zoom-out}
-.rmc-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;user-select:none;-webkit-user-drag:none}
+.rmc-slide{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;display:block;user-select:none;-webkit-user-drag:none}
+/* 작품은 잘리지 않게 전체를 보이고(contain), 남는 곳은 같은 그림을 흐리게 깔아 채운다 */
+.rmc-slide .rmc-blur{position:absolute;left:-10%;top:-10%;width:120%;height:120%;object-fit:cover;filter:blur(28px) brightness(.62) saturate(1.15);transform:translateZ(0)}
+.rmc-slide .rmc-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 26px rgba(0,0,0,.35))}
 .rmc-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,12,14,.55) 0%,rgba(10,12,14,0) 30%,rgba(10,12,14,0) 58%,rgba(8,10,12,.72) 100%)}
 .rmc-ctl{position:absolute;inset:0;pointer-events:none}
 .rmc-arrow{position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:rgba(20,20,24,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:background-color .2s}
@@ -3881,7 +3884,7 @@ const RD = (() => {
           <div class="rmc-foot"><div class="rmc-gstats">${shownStats.map(s => `<div class="rmc-gstat"><span class="rmc-gs">${statBlock(s)}</span></div>`).join('')}</div>${gbtn}</div></div>
       </div>
       <div class="rmc-frame" data-l="frame">
-        ${near.map((x, j) => `<img class="rmc-slide" data-l="slide" src="${xml(x.image || x.thumb)}" alt="${j === (multi ? 1 : 0) ? xml(x.title) : ''}" draggable="false">`).join('')}
+        ${near.map((x, j) => { const src = xml(x.image || x.thumb); return `<div class="rmc-slide" data-l="slide"><img class="rmc-blur" src="${src}" alt="" aria-hidden="true" draggable="false"><img class="rmc-art" src="${src}" alt="${j === (multi ? 1 : 0) ? xml(x.title) : ''}" draggable="false"></div>`; }).join('')}
         <div class="rmc-scrim" data-l="scrim"></div>
         <div class="rmc-ctl" data-l="ctl" style="opacity:0">
           ${multi ? `<button type="button" class="rmc-arrow" style="left:10px" data-go="-1" aria-label="이전 작품">${ARROW_L}</button><button type="button" class="rmc-arrow" style="right:10px" data-go="1" aria-label="다음 작품">${ARROW_R}</button><span class="rmc-pos">${i + 1} / ${shown.length}</span>` : ''}
