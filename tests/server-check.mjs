@@ -82,6 +82,7 @@ test('선생님 정보 읽기 · 저장 공간', async () => {
 });
 test('학생은 선생님 일을 못 한다', async () => {
   assert.ok((await anon.rpc('purge_names')).error);
+  assert.ok((await anon.rpc('reset_pin', { p_id: made[1], p_pin: '0000' })).error);
   assert.ok((await anon.rpc('storage_usage')).error);
   assert.ok((await anon.rpc('_pin_result', { p_key: 'x', p_ok: true })).error);
   assert.ok((await anon.rpc('claim_teacher')).error);
@@ -90,6 +91,11 @@ test('학생은 선생님 일을 못 한다', async () => {
   const w = await anon.from('works').update({ status: 'approved' }).eq('id', made[1]).select();
   assert.ok(w.error || w.data.length === 0);
   assert.equal((await teacher.from('works').select('status').eq('id', made[1]).single()).data.status, 'pending');
+});
+test('선생님이 학생 비밀번호를 다시 정하면 새 번호로 열린다', async () => {
+  assert.ifError((await teacher.rpc('reset_pin', { p_id: made[1], p_pin: '5678' })).error);
+  const r = (await anon.rpc('my_works', { ...who, p_pin: '5678' })).data;
+  assert.equal(r.ok, true); assert.deepEqual(r.works.map(w => w.id), [made[1]]);
 });
 test('두 번째 로그인 계정은 선생님이 될 수 없다(선생님 자리는 하나)', async () => {
   const { count } = await teacher.from('teachers').select('*', { count: 'exact', head: true });

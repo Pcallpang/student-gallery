@@ -200,6 +200,15 @@ begin
   update public.students set no = null, name = null, key = 'erased|' || work_id;
 end $$;
 
+create or replace function public.reset_pin(p_id uuid, p_pin text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.is_teacher() then raise exception 'teacher only'; end if;
+  if coalesce(p_pin, '') !~ '^\d{4}$' then raise exception 'pin must be 4 digits'; end if;
+  update public.students set pin_hash = crypt(p_pin, gen_salt('bf', 8)) where work_id = p_id;
+  delete from public.pin_guard where key = (select key from public.students where work_id = p_id);
+end $$;
+
 -- 올리기 허락 확인(보관 칸 규칙에서 씀): 받는 중 + 30분 안에 만든 대기 작품의 지금 판 경로만
 create or replace function public.can_upload(p_name text) returns boolean
 language sql stable security definer set search_path = public as $$
@@ -217,7 +226,7 @@ grant execute on function public.submit_work(text,text,text,text,text,text,text,
   public.edit_work(uuid,text,text,text,text,text,text,text,text,text,boolean),
   public.withdraw_work(uuid,text,text,text,text),
   public.can_upload(text), public.is_teacher() to anon, authenticated;
-grant execute on function public.claim_teacher(), public.storage_usage(), public.purge_names() to authenticated;
+grant execute on function public.claim_teacher(), public.storage_usage(), public.purge_names(), public.reset_pin(uuid,text) to authenticated;
 
 -- 보관 칸: 대기함(잠김) · 전시실(공개)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values
