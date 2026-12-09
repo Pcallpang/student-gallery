@@ -404,6 +404,60 @@ button.desk-thumb{cursor:pointer}
   .card{transition:none}
   #viewer *,#viewer *::before,#viewer *::after{animation:none;transition:none;scroll-behavior:auto}
 }
+/* ===== 작품 해설 카드(21st.dev Reading Morph Card를 리액트 없이 옮김): 그림 면 → 해설 면 ===== */
+#reader{z-index:22}
+#reader .rd-close{top:14px;right:14px;z-index:5}
+.rmc-card{position:relative;flex:none;width:min(480px,calc(100vw - 32px));height:min(640px,calc(100svh - 96px));min-height:420px;overflow:hidden;border-radius:22px;contain:layout paint;isolation:isolate;background:var(--porcelain);font-family:var(--sans);-webkit-tap-highlight-color:transparent;outline:none;box-shadow:0 28px 60px -24px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.06)}
+.rmc-card *,.rmc-card *::before,.rmc-card *::after{box-sizing:border-box}
+.rmc-card img{max-width:none}
+.rmc-card:focus-visible{box-shadow:0 28px 60px -24px rgba(0,0,0,.6),0 0 0 2px #C9A964}
+.rmc-ghost{position:absolute;inset:0;visibility:hidden;pointer-events:none;display:flex;flex-direction:column}
+.rmc-ghost-a{padding:22px 24px 22px;container-type:inline-size}
+.rmc-ghost-a .rmc-head{display:flex;align-items:center;gap:14px}
+.rmc-ghost-a .rmc-headtxt{flex:1;min-width:0}
+.rmc-ghost-a .rmc-gstats{margin-top:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.rmc-ghost-a .rmc-gstat{padding:0 10px 0 14px}
+.rmc-ghost-a .rmc-gstat:first-child{padding-left:0}
+.rmc-ghost-b{padding:7px;container-type:inline-size}
+.rmc-ghost-b .rmc-gframe{flex:1 1 auto;min-height:96px}
+.rmc-ghost-b .rmc-body{flex:none;padding:16px 12px 10px 12px}
+.rmc-ghost-b .rmc-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
+.rmc-ghost-b .rmc-gstats{display:flex;gap:17px}
+.rmc-ghost-b .rmc-gbtn{margin-left:auto}
+.rmc-t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-height:1.25}
+.rmc-a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:1.3;margin-top:3px}
+.rmc-ghost-b .rmc-a{margin-top:4px}
+.rmc-syn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:13.5px;line-height:1.65;margin:14px 0 0;color:#5f646d;font-weight:400}
+.rmc-gs{display:inline-block;vertical-align:top}
+.rmc-sv{display:block;font-size:15.5px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap}
+.rmc-sl{display:block;font-size:12px;line-height:1.3;margin-top:3px;white-space:nowrap}
+.rmc-gbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-size:13px;line-height:1;white-space:nowrap}
+.rmc-ghost-a .rmc-gbtn{height:38px;padding:0 18px}
+.rmc-ghost-b .rmc-gbtn{height:42px;padding:0 20px}
+.rmc-live{position:absolute;left:0;top:0;will-change:transform}
+.rmc-ink>span{display:block}
+.rmc-ink>.rmc-inkd{position:absolute;left:0;top:0;width:100%}
+.rmc-inkl .rmc-t,.rmc-inkl .rmc-sv{color:#f6f4f0}.rmc-inkd .rmc-t,.rmc-inkd .rmc-sv{color:#141416}
+.rmc-inkl .rmc-a{color:rgba(246,244,240,.72)}.rmc-inkd .rmc-a{color:#2a2a2d}
+.rmc-inkl .rmc-sl{color:rgba(246,244,240,.62)}.rmc-inkd .rmc-sl{color:#6a6a6f}
+.rmc-div{background:rgba(255,255,255,.28)}
+.rmc-frame{position:absolute;left:0;top:0;overflow:hidden;background:#1a1c1f;z-index:0;cursor:zoom-in}
+.rmc-card[data-open="false"] .rmc-frame{cursor:zoom-out}
+.rmc-slide{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;user-select:none;-webkit-user-drag:none}
+.rmc-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,12,14,.55) 0%,rgba(10,12,14,0) 30%,rgba(10,12,14,0) 58%,rgba(8,10,12,.72) 100%)}
+.rmc-ctl{position:absolute;inset:0;pointer-events:none}
+.rmc-arrow{position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:rgba(20,20,24,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0;transition:background-color .2s}
+.rmc-arrow:hover{background:rgba(20,20,24,.5)}
+.rmc-arrow svg{width:15px;height:15px;display:block}
+.rmc-pos{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:12px;color:#fff;background:rgba(20,20,24,.4);padding:3px 9px;border-radius:999px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.rmc-btn{position:absolute;left:0;top:0;border:0;padding:0;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;line-height:1;white-space:nowrap;display:grid;place-items:center;overflow:hidden;background:none;z-index:3}
+.rmc-btn>.rmc-glass{position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2)}
+.rmc-btn>.rmc-solid{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#f6f6f5 0%,#dedede 100%);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(0,0,0,.06)}
+.rmc-btn>.rmc-bl{position:absolute;inset:0;display:grid;place-items:center}.rmc-btn>.rmc-bl-l{color:#fbfaf8}.rmc-btn>.rmc-bl-d{color:#151517}
+.rmc-btn:focus-visible,.rmc-arrow:focus-visible{outline:2px solid #C9A964;outline-offset:2px}
+.rmc-btnshadow{position:absolute;left:0;top:0;border-radius:999px;pointer-events:none;box-shadow:0 10px 22px -8px rgba(0,0,0,.35);z-index:2}
+@container (max-width:340px){.rmc-ghost-a .rmc-gstats{grid-template-columns:repeat(4,auto);justify-content:space-between}.rmc-ghost-a .rmc-gstat{padding:0 0 0 10px}}
+@container (max-width:380px){.rmc-ghost-b .rmc-gbtn{flex:1 1 100%;margin-left:0}}
 </style>
 </head>
 <body>
@@ -573,6 +627,12 @@ button.desk-thumb{cursor:pointer}
     <div class="desk-top"><h2 id="dTitle">선생님 화면</h2><button type="button" class="iconbtn" id="dClose" aria-label="닫기"></button></div>
     <div id="deskBody"></div>
   </div>
+</div>
+
+<!-- 작품 해설 카드 -->
+<div class="overlay" id="reader" hidden>
+  <button type="button" class="iconbtn rd-close" id="rdClose" aria-label="닫기"></button>
+  <div class="rmc-card" id="rdCard" tabindex="0" role="group" aria-roledescription="작품 카드" data-open="false"></div>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
@@ -3358,7 +3418,7 @@ function buildWall(){
 }
 
 $('wall').addEventListener('click', e => {
-  const card = e.target.closest('.card'); if (card) openWork(card, +card.dataset.idx);
+  const card = e.target.closest('.card'); if (card) RD.open(card, +card.dataset.idx);   // 먼저 해설 카드, 크게 보기는 카드 단추로
 });
 // 손가락을 대는 동안 그 줄을 멈춘다
 $('wall').addEventListener('pointerdown', e => {
@@ -3489,7 +3549,7 @@ function nudge(dir){ if (!P.T) return; P.vel = 0; P.target = (P.target ?? P.off)
   th.addEventListener('pointercancel', end);
   th.addEventListener('click', e => {
     if (P.suppress) return;
-    const p = e.target.closest('.poster'); if (p) openWork(p, +p.dataset.idx);
+    const p = e.target.closest('.poster'); if (p) RD.open(p, +p.dataset.idx);
   });
   th.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && !P.drag) P.hover = e.target.closest('.poster'); });
   th.addEventListener('pointerleave', () => { P.hover = null; });
@@ -3769,6 +3829,218 @@ $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('vClose').onclick = () => closeWork();
 $('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeWork(); });
+
+/* ---------- 작품 해설 카드: 열면 그림이 카드 가득 → 잠시 뒤 저절로 해설 면(작가의 말) → 그림을 누르면 다시 크게 ----------
+ * 21st.dev 「Reading Morph Card」를 리액트 없이 옮겼다. 두 면을 보이지 않는 유령 배치로 실제로 그려 두고
+ * 칸 위치를 재서, 살아 있는 층들을 하나의 용수철 값으로 두 위치 사이를 옮긴다(확대 변형 없이 크기를 바꿔 글자가 또렷). */
+const RD = (() => {
+  const R_OUT = 22, INSET = 7, R_IN = R_OUT - INSET, OMEGA = 6, AUTO_MS = 1100;
+  const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const seg = (x, a, b) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const springStep = (x, v, target, omega, dt) => { const d = x - target, c = v + omega * d, e = Math.exp(-omega * dt); return [target + (d + c * dt) * e, (c - omega * (d + c * dt)) * e]; };
+  const ringOffset = (j, s, n) => { const k = j + n * Math.round((s - j) / n); return k - s; };
+  const lead = (p, k) => 1 - Math.pow(1 - clamp01(p), k);
+  const inkCut = (y, h, fb) => { const cut = Math.min(Math.max(fb - y, 0), h); return [h - cut, cut]; };
+  const ARROW_L = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8l4.5 4.5"/></svg>';
+  const ARROW_R = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+
+  const card = $('rdCard'), st = { m: 0, mv: 0, s: 1, sv: 0, raf: 0, last: 0 }, tg = { m: 0, s: 1 };
+  let geo = null, L = null, ctx = null, stats = [], n = 1, autoT = 0;
+  const ro = new ResizeObserver(() => { if (ctx) measure(); });
+  ro.observe(card);
+
+  const dateText = d => d ? String(d).slice(2, 10).replace(/-/g, '.') : '—';
+  const statsOf = (w, i) => [
+    { value: w.klass || '반 미입력', label: '반' },
+    { value: w.type === 'code' ? '코딩' : '그림', label: '종류' },
+    { value: dateText(w.date), label: '올린 날' },
+    { value: 'No. ' + String(i + 1).padStart(2, '0'), label: '전시 번호', restOnly: true }
+  ];
+  const statBlock = s => `<span class="rmc-sv">${xml(s.value)}</span><span class="rmc-sl">${xml(s.label)}</span>`;
+  const ink = (cls, inner, extra = '') => `<span class="rmc-inkl"><span class="${cls}" ${extra}>${inner}</span></span><span class="rmc-inkd" aria-hidden="true"><span class="${cls}" ${extra}>${inner}</span></span>`;
+
+  function build(i){
+    const w = shown[i], about = w.about && w.about.trim() ? w.about : '작품 소개가 아직 없어요.';
+    const author = (w.author || '이름 미입력') + (w.klass ? ' · ' + w.klass : '');
+    const label = w.type === 'code' && hasCode(w) ? '실행해 보기' : '크게 보기';
+    const multi = shown.length > 1;
+    const near = multi ? [-1, 0, 1].map(d => shown[(i + d + shown.length) % shown.length]) : [w];
+    n = near.length; stats = statsOf(w, i);
+    const shownStats = stats.filter(s => !s.restOnly);
+    card.setAttribute('aria-label', `${w.title}, ${author}`);
+    card.innerHTML = `
+      <div class="rmc-ghost rmc-ghost-a" aria-hidden="true">
+        <div class="rmc-head"><div class="rmc-headtxt"><span class="rmc-t" style="font-size:25px">${xml(w.title)}</span><span class="rmc-a">${xml(author)}</span></div><span class="rmc-gbtn">${label}</span></div>
+        <div class="rmc-gstats">${stats.map((s, k) => `<div style="position:relative">${k ? '<span class="rmc-gdiv" style="position:absolute;left:0;top:2px;bottom:2px;width:1px"></span>' : ''}<div class="rmc-gstat"><span class="rmc-gs">${statBlock(s)}</span></div></div>`).join('')}</div>
+      </div>
+      <div class="rmc-ghost rmc-ghost-b" aria-hidden="true">
+        <div class="rmc-gframe"></div>
+        <div class="rmc-body"><span class="rmc-t" style="font-size:29px">${xml(w.title)}</span><span class="rmc-a">${xml(author)}</span><p class="rmc-syn">${xml(about)}</p>
+          <div class="rmc-foot"><div class="rmc-gstats">${shownStats.map(s => `<div class="rmc-gstat"><span class="rmc-gs">${statBlock(s)}</span></div>`).join('')}</div><span class="rmc-gbtn">${label}</span></div></div>
+      </div>
+      <div class="rmc-frame" data-l="frame">
+        ${near.map((x, j) => `<img class="rmc-slide" data-l="slide" src="${xml(x.image || x.thumb)}" alt="${j === (multi ? 1 : 0) ? xml(x.title) : ''}" draggable="false">`).join('')}
+        <div class="rmc-scrim" data-l="scrim"></div>
+        <div class="rmc-ctl" data-l="ctl" style="opacity:0">
+          ${multi ? `<button type="button" class="rmc-arrow" style="left:10px" data-go="-1" aria-label="이전 작품">${ARROW_L}</button><button type="button" class="rmc-arrow" style="right:10px" data-go="1" aria-label="다음 작품">${ARROW_R}</button><span class="rmc-pos">${i + 1} / ${shown.length}</span>` : ''}
+        </div>
+      </div>
+      <div class="rmc-live rmc-ink" data-l="title" style="z-index:2">${ink('rmc-t', xml(w.title), 'style="font-size:inherit"')}</div>
+      <div class="rmc-live rmc-ink" data-l="author" style="z-index:2">${ink('rmc-a', xml(author), 'style="margin-top:0"')}</div>
+      <p class="rmc-live rmc-syn" data-l="syn" style="margin:0;opacity:0;z-index:1">${xml(about)}</p>
+      ${stats.map(s => `<div class="rmc-live rmc-ink" data-l="stat" style="z-index:2"><span class="rmc-inkl">${statBlock(s)}</span><span class="rmc-inkd" aria-hidden="true">${statBlock(s)}</span></div>`).join('')}
+      ${stats.slice(1).map(() => '<div class="rmc-live rmc-div" data-l="div" style="width:1px;z-index:2" aria-hidden="true"></div>').join('')}
+      <div class="rmc-btnshadow" data-l="btnShadow" aria-hidden="true"></div>
+      <button type="button" class="rmc-btn" data-l="btn"><span class="rmc-glass" data-l="glass"></span><span class="rmc-solid" data-l="solid"></span><span class="rmc-bl rmc-bl-l" data-l="labelL">${label}</span><span class="rmc-bl rmc-bl-d" data-l="labelD" aria-hidden="true">${label}</span></button>`;
+    const one = k => card.querySelector(`[data-l="${k}"]`), all = k => [...card.querySelectorAll(`[data-l="${k}"]`)];
+    L = { frame: one('frame'), scrim: one('scrim'), ctl: one('ctl'), title: one('title'), author: one('author'), syn: one('syn'), btn: one('btn'), btnShadow: one('btnShadow'),
+      glass: one('glass'), solid: one('solid'), labelL: one('labelL'), labelD: one('labelD'), slides: all('slide'), stats: all('stat'), dividers: all('div') };
+    L.btn.onclick = e => { e.stopPropagation(); openBig(); };
+    card.querySelectorAll('[data-go]').forEach(b => b.onclick = e => { e.stopPropagation(); go(+b.dataset.go); });
+    L.frame.onclick = e => { if (e.target.closest('button')) return; toggle(); };
+    measure();
+  }
+
+  function draw(){
+    if (!geo || !L) return;
+    const m = seg(st.m, 0, 1), mf = lead(m, 1.5), mt = lead(m, 2.4), mb = lead(m, 3);
+    const at = (p, k) => ({ x: lerp(p[0].x, p[1].x, k), y: lerp(p[0].y, p[1].y, k), w: lerp(p[0].w, p[1].w, k), h: lerp(p[0].h, p[1].h, k) });
+    const place = (el, b) => { el.style.transform = `translate3d(${b.x}px,${b.y}px,0)`; };
+    const inkClip = (el, b, fb) => {
+      const c = inkCut(b.y, b.h, fb), l = el.children[0], d = el.children[1];
+      if (l) l.style.clipPath = `inset(0 -40px ${c[0]}px -40px)`;
+      if (d) d.style.clipPath = `inset(${c[1]}px -40px 0 -40px)`;
+    };
+    const f = at(geo.frame, mf), fb = f.y + f.h;
+    place(L.frame, f); L.frame.style.width = f.w + 'px'; L.frame.style.height = f.h + 'px'; L.frame.style.borderRadius = lerp(R_OUT + 1, R_IN, mf) + 'px';
+    L.scrim.style.opacity = String(1 - seg(m, 0, .5));
+    const ctl = seg(m, .9, 1); L.ctl.style.opacity = String(ctl); L.ctl.style.pointerEvents = ctl > .6 ? 'auto' : 'none';
+    L.slides.forEach((img, j) => {
+      const o = n > 1 ? ringOffset(j, st.s, n) : 0, isNear = Math.abs(o) < .999;
+      img.style.transform = `translate3d(${isNear ? o * f.w : 2 * f.w}px,0,0)`; img.style.visibility = isNear ? 'visible' : 'hidden';
+    });
+    const t = at(geo.title, mt);
+    place(L.title, t); L.title.style.width = t.w + 1 + 'px'; L.title.style.fontSize = lerp(25, 29, mt) + 'px'; inkClip(L.title, t, fb);
+    const a = at(geo.author, mt);
+    place(L.author, a); L.author.style.width = a.w + 1 + 'px'; inkClip(L.author, a, fb);
+    const b = at(geo.btn, mb), cut = inkCut(b.y, b.h, fb);
+    for (const el of [L.btn, L.btnShadow]){ place(el, b); el.style.width = b.w + 'px'; el.style.height = b.h + 'px'; }
+    L.btnShadow.style.opacity = String(cut[1] / Math.max(b.h, 1));
+    const top = `inset(0 0 ${cut[0]}px 0)`, bottom = `inset(${cut[1]}px 0 0 0)`;
+    L.glass.style.clipPath = top; L.labelL.style.clipPath = top; L.solid.style.clipPath = bottom; L.labelD.style.clipPath = bottom;
+    geo.stats.forEach((p, i) => {
+      const el = L.stats[i]; if (!el) return;
+      const r = at(p, m); place(el, r);
+      el.style.opacity = String(stats[i] && stats[i].restOnly ? 1 - seg(m, 0, .25) : 1);
+      inkClip(el, r, fb);
+    });
+    geo.dividers.forEach((d, i) => { const el = L.dividers[i]; if (!el) return; place(el, d); el.style.height = d.h + 'px'; el.style.opacity = String(1 - seg(m, 0, .2)); });
+    const syn = seg(m, .84, 1);
+    L.syn.style.transform = `translate3d(${geo.synopsis.x}px,${geo.synopsis.y + (1 - syn) * 8}px,0)`; L.syn.style.width = geo.synopsis.w + 'px'; L.syn.style.opacity = String(syn);
+  }
+
+  function measure(){
+    const A = card.querySelector('.rmc-ghost-a'), B = card.querySelector('.rmc-ghost-b');
+    if (!A || !B) return;
+    const cr = card.getBoundingClientRect();
+    const r = el => { if (!el) return { x: 0, y: 0, w: 0, h: 0 }; const q = el.getBoundingClientRect(); return { x: q.left - cr.left, y: q.top - cr.top, w: q.width, h: q.height }; };
+    const statsA = [...A.querySelectorAll('.rmc-gs')].map(r), statsB = [...B.querySelectorAll('.rmc-gs')].map(r);
+    let bi = 0;
+    const pairs = statsA.map((sa, i) => {
+      if (stats[i] && stats[i].restOnly){ const prev = statsB[Math.max(bi - 1, 0)] || sa, prevA = statsA[Math.max(i - 1, 0)]; return [sa, { x: prev.x + (sa.x - prevA.x), y: prev.y, w: sa.w, h: sa.h }]; }
+      return [sa, statsB[bi++] || sa];
+    });
+    geo = {
+      frame: [{ x: -1, y: -1, w: cr.width + 2, h: cr.height + 2 }, r(B.querySelector('.rmc-gframe'))],   // 그림 면에서는 카드보다 1px 넘쳐 둥근 모서리에 바탕이 비치지 않게
+      title: [r(A.querySelector('.rmc-t')), r(B.querySelector('.rmc-t'))],
+      author: [r(A.querySelector('.rmc-a')), r(B.querySelector('.rmc-a'))],
+      btn: [r(A.querySelector('.rmc-gbtn')), r(B.querySelector('.rmc-gbtn'))],
+      stats: pairs, dividers: [...A.querySelectorAll('.rmc-gdiv')].map(r), synopsis: r(B.querySelector('.rmc-syn'))
+    };
+    draw();
+  }
+
+  function kick(){
+    if (st.raf) return;
+    st.last = 0;
+    const step = now => {
+      const dt = st.last ? Math.min((now - st.last) / 1000, .25) : 1 / 60;   // 느린 기기에서도 실제 흐른 시간만큼(용수철 식이 정확해서 큰 걸음도 안전)
+      st.last = now;
+      if (reduced){ st.m = tg.m; st.mv = 0; st.s = tg.s; st.sv = 0; }
+      else {
+        const mm = springStep(st.m, st.mv, tg.m, OMEGA, dt); st.m = mm[0]; st.mv = mm[1];
+        const ss = springStep(st.s, st.sv, tg.s, 7.5, dt); st.s = ss[0]; st.sv = ss[1];
+      }
+      const settled = Math.abs(st.m - tg.m) < 5e-4 && Math.abs(st.mv) < 5e-3 && Math.abs(st.s - tg.s) < 5e-4 && Math.abs(st.sv) < 5e-3;
+      if (settled){ st.m = tg.m; st.mv = 0; st.s = tg.s; st.sv = 0; }
+      draw();
+      st.raf = settled ? 0 : requestAnimationFrame(step);
+    };
+    st.raf = requestAnimationFrame(step);
+  }
+  const setOpen = on => { tg.m = on ? 1 : 0; card.dataset.open = String(on); kick(); };
+  function toggle(){ clearTimeout(autoT); setOpen(tg.m < .5); }
+
+  function go(d){
+    if (!ctx || shown.length < 2) return;
+    clearTimeout(autoT);
+    ctx.index = (ctx.index + d + shown.length) % shown.length;
+    build(ctx.index);
+    st.s = 1 - d; st.sv = 0; tg.s = 1;   // 앞 작품이 있던 자리에서 미끄러져 들어온다
+    setOpen(true);
+  }
+
+  function open(fromEl, index){
+    const row = fromEl && fromEl.closest('.row'); if (row) row.classList.add('hold');
+    ctx = { index, el: fromEl, row };
+    clearTimeout(autoT);
+    const show = () => {
+      $('reader').hidden = false; document.body.style.overflow = 'hidden';
+      st.m = st.mv = 0; tg.m = 0; st.s = tg.s = shown.length > 1 ? 1 : 0; st.sv = 0; card.dataset.open = 'false';
+      build(index);
+    };
+    if (canVT && fromEl){
+      fromEl.style.viewTransitionName = 'piece';
+      const t = document.startViewTransition(() => { fromEl.style.viewTransitionName = ''; show(); card.style.viewTransitionName = 'piece'; });
+      t.finished.finally(() => { card.style.viewTransitionName = ''; card.focus({ preventScroll: true }); });
+    } else { show(); card.focus({ preventScroll: true }); }
+    autoT = setTimeout(() => { if (ctx) setOpen(true); }, reduced ? 0 : AUTO_MS);   // 그림을 먼저 크게 보여 준 뒤 저절로 해설
+  }
+
+  function close(){
+    if (!ctx) return;
+    clearTimeout(autoT);
+    const { el, row } = ctx;
+    $('reader').hidden = true; card.innerHTML = ''; geo = L = null; document.body.style.overflow = '';
+    if (row) row.classList.remove('hold');
+    ctx = null;
+    if (el && el.isConnected) el.focus({ preventScroll: true });
+  }
+
+  function openBig(){   // 크게 보기·실행해 보기: 지금까지의 큰 확대 창으로 넘긴다
+    if (!ctx) return;
+    const { index, el, row } = ctx, w = shown[index];
+    clearTimeout(autoT);
+    $('reader').hidden = true; card.innerHTML = ''; geo = L = null; ctx = null;
+    view = { card: el, row, index, opener: el };
+    fill(index); $('viewer').hidden = false; document.body.style.overflow = 'hidden';
+    if (w.type === 'code' && hasCode(w)){ const run = [...$('vActions').querySelectorAll('button')].find(b => b.textContent.includes('실행')); if (run) run.click(); }
+    $('vClose').focus();
+  }
+
+  card.addEventListener('keydown', e => {
+    if (!ctx) return;
+    if (e.key === 'ArrowRight'){ e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft'){ e.preventDefault(); go(-1); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target === card){ e.preventDefault(); toggle(); }
+  });
+  $('reader').addEventListener('click', e => { if (e.target === $('reader')) close(); });
+  $('rdClose').onclick = close;
+  return { open, close, isOpen: () => !!ctx };
+})();
+
+$('rdClose').innerHTML = icon('x');
 
 /* ---------- 작품 추가 ---------- */
 let pending = null;   // { type, image, thumb, html }
@@ -4223,7 +4495,7 @@ let toastTimer;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3200); }
 
 // 창이 열려 있을 때 키보드 이동을 창 안에 가둔다
-const BOXES = { viewer: () => closeWork(), adder: () => closeAdd(), mine: () => closeMine(), desk: () => closeDesk() };
+const BOXES = { reader: () => RD.close(), viewer: () => closeWork(), adder: () => closeAdd(), mine: () => closeMine(), desk: () => closeDesk() };
 document.addEventListener('keydown', e => {
   const id = Object.keys(BOXES).find(k => !$(k).hidden), box = id && $(id);
   if (!box) return;

@@ -13,6 +13,7 @@
 
 - **성운 배경 셰이더**: 21st.dev 공유 컴포넌트 「liquid Shader」(InteractiveNebulaShader)를 three.js 없이 옮긴 것입니다. 그 안의 공식은 Shadertoy 작품(`wdjSRc`) 계열로 보이며, 원작의 라이선스는 아직 확인하지 못했습니다(Shadertoy 기본은 CC BY-NC-SA 3.0).
 - **모자이크·프리즘·물결 배경 셰이더**: 21st.dev 공유 컴포넌트 「Mosaic Shader Background」를 리액트 없이 옮긴 것입니다(셰이더 원본 그대로). 원작의 라이선스는 아직 확인하지 못했습니다.
+- **작품 해설 카드**: 21st.dev 공유 컴포넌트 「Reading Morph Card」를 리액트 없이 옮긴 것입니다(두 면을 재서 용수철로 옮기는 방식은 원본 그대로, 글씨체·색·내용은 전시관에 맞춤). 원작의 라이선스는 아직 확인하지 못했습니다.
 
 ## 새로 짠 것
 
