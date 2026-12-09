@@ -12,6 +12,7 @@
 ## 확인 중인 것 (공개 전에 정리)
 
 - **성운 배경 셰이더**: 21st.dev 공유 컴포넌트 「liquid Shader」(InteractiveNebulaShader)를 three.js 없이 옮긴 것입니다. 그 안의 공식은 Shadertoy 작품(`wdjSRc`) 계열로 보이며, 원작의 라이선스는 아직 확인하지 못했습니다(Shadertoy 기본은 CC BY-NC-SA 3.0).
+- **모자이크·프리즘·물결 배경 셰이더**: 21st.dev 공유 컴포넌트 「Mosaic Shader Background」를 리액트 없이 옮긴 것입니다(셰이더 원본 그대로). 원작의 라이선스는 아직 확인하지 못했습니다.
 
 ## 새로 짠 것
 

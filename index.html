@@ -29,6 +29,9 @@
 html,body{margin:0;height:100%}
 body{background:var(--wall);color:#E8EAEE;font-family:var(--sans);overflow-x:hidden}
 #nebula{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}   /* 맨 뒤 성운 배경 */
+#mosaic,#mosaicShade{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}   /* 고를 수 있는 배경: 모자이크·프리즘·물결 */
+#mosaicShade{background:linear-gradient(180deg,rgba(5,5,6,.45),transparent 22%,transparent 72%,rgba(5,5,6,.55))}
+body:not([data-bg="nebula"]) #nebula,body[data-bg="nebula"] #mosaic,body[data-bg="nebula"] #mosaicShade{display:none}
 /* ===== 카드 모양 다섯 가지(body[data-pk], 백자 = 기본 모양): 포스터·전시 벽·전환 복제본 함께 ===== */
 
 /* A 유리 카드 */
@@ -104,9 +107,10 @@ body[data-pk="d"] .fx-card img{border-radius:5px}
 /* 왼쪽 아래 카드 모양 고르기 */
 .pk-switch{position:fixed;left:16px;bottom:16px;z-index:15;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);padding:8px 10px 8px 14px;border-radius:999px;background:rgba(10,14,21,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:13px;color:#C9D1DE}
 .pk-switch .seg{overflow-x:auto;scrollbar-width:none}
+.pk-switch.bg-switch{left:auto;right:16px}
 .pk-switch .seg button{white-space:nowrap}
 @media (max-width:760px){ .pk-switch{padding:6px} .pk-switch > span{display:none} }
-@media (max-width:1359px){ .pk-switch{position:static;width:fit-content;margin:0 auto 24px} }   /* 좁은 화면에서는 안내 문구 아래로 내려 가리지 않게 */
+@media (max-width:1359px){ .pk-switch{position:static;width:fit-content;margin:0 auto 24px} .pk-switch.bg-switch{margin-top:-12px} }   /* 좁은 화면에서는 안내 문구 아래로 내려 가리지 않게 */
 #sparkles{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}   /* 뒤 배경 반짝이 */
 header,main{position:relative;z-index:1}
 button,input,textarea,select{font:inherit}
@@ -299,6 +303,8 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 
 .err{color:#9B3B2A;font-size:14px;margin:0;min-height:1em}
 /* 내 작품 · 선생님 화면 (확대 창과 같은 먹빛) */
 .panel.desk{display:flex;flex-direction:column;width:min(980px,100%);background:#141c2a;color:#dbe2f6;box-shadow:0 30px 90px -20px rgba(0,0,0,.85),0 0 0 1px rgba(210,198,163,.12)}
+#desk .panel.desk:has(.desk-login){width:min(400px,100%)}   /* 비밀번호만 넣는 창은 좁게 */
+#mine .panel.desk:has(.desk-login:not([hidden])){width:min(560px,100%)}
 .desk-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;background:#18202e;position:sticky;top:0;z-index:2}
 .desk-top h2{margin:0;font-family:var(--serif);font-weight:400;font-size:22px;color:var(--porcelain)}
 .desk-top .iconbtn{position:static;width:34px;height:34px;background:#222a39;color:#dbe2f6;box-shadow:none}
@@ -402,6 +408,8 @@ button.desk-thumb{cursor:pointer}
 </head>
 <body>
 <canvas id="nebula" aria-hidden="true"></canvas>
+<canvas id="mosaic" aria-hidden="true"></canvas>
+<div id="mosaicShade" aria-hidden="true"></div>
 <canvas id="sparkles" aria-hidden="true"></canvas>
 <header>
   <div class="title">
@@ -447,6 +455,14 @@ button.desk-thumb{cursor:pointer}
     <button type="button" data-pk="b" aria-pressed="false">떠 있는 작품</button>
     <button type="button" data-pk="c" aria-pressed="false">먹빛 액자</button>
     <button type="button" data-pk="d" aria-pressed="false">성운 테두리</button>
+  </div>
+</div>
+<div class="pk-switch bg-switch"><span>배경</span>
+  <div class="seg" role="group" aria-label="배경">
+    <button type="button" data-bg="nebula" aria-pressed="true">성운</button>
+    <button type="button" data-bg="mosaic" aria-pressed="false">모자이크</button>
+    <button type="button" data-bg="prism" aria-pressed="false">프리즘</button>
+    <button type="button" data-bg="waves" aria-pressed="false">물결</button>
   </div>
 </div>
 
@@ -4267,7 +4283,7 @@ void main(){
     gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(uRes, cv.width, cv.height); draw();
   }
   function tick(now){
-    if (now - prev >= 33 && !document.hidden && $('viewer').hidden){   // 초당 약 30장, 확대 창·다른 탭이면 쉰다
+    if (now - prev >= 33 && !document.hidden && $('viewer').hidden && document.body.dataset.bg === 'nebula'){   // 초당 약 30장, 확대 창·다른 탭·다른 배경이면 쉰다
       prev = now; last = (now - t0) / 1000; draw();
     }
     requestAnimationFrame(tick);
@@ -4275,6 +4291,180 @@ void main(){
   addEventListener('resize', size);
   size();
   if (!reduced) requestAnimationFrame(tick);         // 움직임 줄이기면 멈춘 한 장만
+})();
+
+/* ---------- 배경 고르기: 성운(기본) / 모자이크 / 프리즘 / 물결 (localStorage gallery-bg) ----------
+ * 모자이크·프리즘·물결은 21st.dev 「Mosaic Shader Background」를 리액트 없이 옮긴 것. 셰이더는 원본 그대로.
+ * 세 장면끼리 바꿀 때는 하늘이 칸칸이 아래에서부터 다음 장면으로 바뀐다(1.2초). 성운에서 넘어올 때는 바로 바뀐다. */
+(() => {
+  const BGS = ['nebula', 'mosaic', 'prism', 'waves'], SCENES = ['mosaic', 'prism', 'waves'];
+  const cv = $('mosaic'), gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+  const VERT = 'attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}';
+  const FRAG = `precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uMix;
+uniform vec2 uPtr;
+uniform float uPtrOn;
+uniform vec3 uAccent;
+
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p){ float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++){ v += a * noise(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
+vec3 spectrum(float x){ return 0.5 + 0.5 * cos(6.28318 * (x + vec3(0.0, 0.33, 0.67))); }
+
+vec3 mosaic(vec2 frag){
+  float cell = max(uRes.y / 30.0, 9.0);
+  vec2 id = floor(frag / cell);
+  vec2 f = fract(frag / cell);
+  vec2 p = (id + 0.5) * cell / uRes.y;
+  float ax = uRes.x / uRes.y;
+  float t = uTime * 0.07;
+  vec2 l1 = vec2(ax * 0.5 + 0.38 * sin(t * 2.1), 0.56 + 0.14 * cos(t * 1.7));
+  vec2 l2 = vec2(ax * 0.5 - 0.55 * cos(t * 1.3), 0.2 + 0.1 * sin(t * 2.3));
+  vec2 l3 = vec2(ax * 0.5 + 0.62 * cos(t * 0.9 + 2.0), 0.86 + 0.08 * sin(t * 1.1));
+  float L = 0.62 * exp(-2.6 * dot(p - l1, p - l1)) + 0.42 * exp(-3.8 * dot(p - l2, p - l2)) + 0.3 * exp(-5.0 * dot(p - l3, p - l3));
+  L += uPtrOn * 0.5 * exp(-14.0 * dot(p - uPtr, p - uPtr));
+  float n = fbm(p * 3.0 + vec2(t * 1.6, -t * 1.1));
+  L *= 0.45 + n;
+  float h = hash(id);
+  L *= 0.8 + 0.28 * sin(uTime * (0.5 + h * 1.4) + h * 40.0);
+  L = clamp(L, 0.0, 1.0);
+  L = floor(L * 8.0 + h * 0.6) / 8.0;
+  vec2 q = abs(f - 0.5);
+  float tile = smoothstep(0.47, 0.41, max(q.x, q.y));
+  vec3 cool = vec3(0.60, 0.70, 0.86);
+  vec3 warm = vec3(0.96, 0.88, 0.78);
+  vec3 col = mix(cool, warm, smoothstep(0.25, 0.75, n)) * L * 0.6;
+  col = mix(col, uAccent * L * 0.75, 0.2 * L);
+  col *= tile * (0.82 + 0.36 * f.y);
+  return col + vec3(0.010, 0.010, 0.014);
+}
+
+vec3 prism(vec2 frag){
+  vec2 p = frag / uRes.y;
+  float t = uTime * 0.05;
+  vec3 col = mix(vec3(0.06, 0.08, 0.13), vec3(0.17, 0.22, 0.31), smoothstep(-0.2, 1.3, p.y + p.x * 0.15));
+  float d = dot(p, normalize(vec2(1.0, -0.58)));
+  float warp = fbm(vec2(d * 1.2 - t, p.y * 0.8 + t)) * 0.7;
+  float bands = d * 2.6 + warp - t * 1.6;
+  float s = fract(bands);
+  float facet = smoothstep(0.0, 0.03, s) * (1.0 - smoothstep(0.03, 0.6, s));
+  vec3 spec = spectrum(bands * 0.31 + p.y * 0.25 + t * 0.5);
+  float beam = exp(-pow((d - (0.55 + 0.35 * sin(t * 2.0))) * 2.4, 2.0));
+  col += spec * facet * (0.09 + 0.3 * beam);
+  col += spec * beam * 0.06;
+  float glint = pow(max(0.0, 1.0 - abs(s - 0.02) * 30.0), 3.0) * beam;
+  col += vec3(0.9, 0.95, 1.0) * glint * 0.22;
+  col += uAccent * 0.03;
+  return col;
+}
+
+vec3 waves(vec2 frag){
+  vec2 p = frag / uRes.y;
+  float t = uTime * 0.11;
+  vec3 col = mix(vec3(0.07, 0.04, 0.08), vec3(0.20, 0.11, 0.19), smoothstep(0.0, 1.1, p.y));
+  for (int i = 0; i < 5; i++){
+    float fi = float(i);
+    float y = 0.52 + (fi - 2.0) * 0.055
+      + 0.16 * sin(p.x * (1.5 + fi * 0.3) + t * (1.0 + fi * 0.22) + fi * 1.7)
+      + 0.05 * sin(p.x * 3.7 - t * 1.4 + fi * 2.3);
+    float dist = abs(p.y - y);
+    vec3 c = spectrum(fi * 0.16 + p.x * 0.12 - t * 0.25);
+    col += c * (exp(-dist * 42.0) * 0.28 + exp(-dist * 7.0) * 0.05);
+  }
+  col *= 0.88 + 0.24 * fbm(p * 2.2 + t);
+  return col;
+}
+
+void main(){
+  vec2 frag = gl_FragCoord.xy;
+  float m = clamp(uMix, 0.0, 2.0);
+  vec3 a; vec3 b = vec3(0.0); float k;
+  if (m < 1.0) { k = m; a = mosaic(frag); if (k > 0.001) b = prism(frag); }
+  else { k = m - 1.0; a = prism(frag); if (k > 0.001) b = waves(frag); }
+  float cell = max(uRes.y / 30.0, 9.0);
+  float thr = hash(floor(frag / cell) + 7.0) * 0.65 + (frag.y / uRes.y) * 0.35;
+  float w = smoothstep(thr - 0.06, thr + 0.06, k * 1.12 - 0.06);
+  vec3 col = mix(a, b, w);
+  vec2 uv = frag / uRes;
+  float vig = smoothstep(1.25, 0.25, length((uv - 0.5) * vec2(1.0, 1.15)));
+  col *= 0.55 + 0.45 * vig;
+  col += (hash(frag + fract(uTime)) - 0.5) / 255.0;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+  const ACCENT = [0.55, 0.78, 1.0];                  // 원본 기본값 ice
+  const TRANSITION = 1.2;
+  const ease = t => { const x = Math.min(1, Math.max(0, t)); return 1 - Math.pow(1 - x, 3); };
+  const s = { mix: 0, from: 0, to: 0, start: 0, ptr: [.5, .5], ptrOn: 0, on: false };
+  let U = null, w = 0, h = 0, prev = 0, ptrOn = 0;
+  const t0 = performance.now();
+
+  if (gl){
+    const compile = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null; };
+    const vs = compile(gl.VERTEX_SHADER, VERT), fs = compile(gl.FRAGMENT_SHADER, FRAG), prog = gl.createProgram();
+    if (vs && fs){
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      if (gl.getProgramParameter(prog, gl.LINK_STATUS)){
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        U = { res: gl.getUniformLocation(prog, 'uRes'), time: gl.getUniformLocation(prog, 'uTime'), mix: gl.getUniformLocation(prog, 'uMix'),
+          ptr: gl.getUniformLocation(prog, 'uPtr'), ptrOn: gl.getUniformLocation(prog, 'uPtrOn'), accent: gl.getUniformLocation(prog, 'uAccent') };
+        gl.uniform3f(U.accent, ACCENT[0], ACCENT[1], ACCENT[2]);
+      }
+    }
+  }
+  if (!U) cv.remove();                                // 그래픽 기능이 없으면 남색 벽만 보인다
+
+  const size = () => {
+    if (!U) return;
+    const scale = Math.min(devicePixelRatio || 1, 1.5) * .75;   // 기기 해상도의 4분의 3: 타일이 가려 준다
+    w = cv.width = Math.max(1, Math.round(innerWidth * scale)); h = cv.height = Math.max(1, Math.round(innerHeight * scale));
+    gl.viewport(0, 0, w, h); draw(performance.now());
+  };
+  function draw(now){
+    if (!U || !s.on) return;
+    if (s.mix !== s.to){
+      s.mix = reduced ? s.to : s.from + (s.to - s.from) * ease((now - s.start) / 1000 / TRANSITION);
+      if (Math.abs(s.mix - s.to) < .0005) s.mix = s.to;
+    }
+    ptrOn += (s.ptrOn - ptrOn) * .08;
+    gl.uniform2f(U.res, w, h);
+    gl.uniform1f(U.time, reduced ? 12 : (now - t0) / 1000);
+    gl.uniform1f(U.mix, s.mix);
+    gl.uniform2f(U.ptr, s.ptr[0], s.ptr[1]);
+    gl.uniform1f(U.ptrOn, reduced ? 0 : ptrOn);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function tick(now){
+    if (s.on && now - prev >= 33 && !document.hidden && $('viewer').hidden){ prev = now; draw(now); }   // 초당 약 30장, 확대 창·다른 탭이면 쉰다
+    requestAnimationFrame(tick);
+  }
+  addEventListener('resize', size);
+  addEventListener('pointermove', e => { s.ptr = [e.clientX / innerHeight, (innerHeight - e.clientY) / innerHeight]; s.ptrOn = 1; });   // 빛이 손가락·마우스를 따라온다
+  document.addEventListener('pointerleave', () => { s.ptrOn = 0; });
+  addEventListener('blur', () => { s.ptrOn = 0; });
+
+  const set = k => {
+    const was = document.body.dataset.bg, i = SCENES.indexOf(k);
+    document.body.dataset.bg = k;
+    document.querySelectorAll('button[data-bg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bg === k)));
+    try { localStorage.setItem('gallery-bg', k); } catch (e) {}
+    s.on = i >= 0;
+    if (i < 0) return;
+    if (SCENES.includes(was) && !reduced){ s.from = s.mix; s.to = i; s.start = performance.now(); }   // 장면끼리는 칸칸이 바뀐다
+    else { s.mix = s.from = s.to = i; }
+    size();
+  };
+  document.querySelectorAll('button[data-bg]').forEach(b => b.onclick = () => set(b.dataset.bg));
+  let k = 'nebula'; try { k = localStorage.getItem('gallery-bg') || 'nebula'; } catch (e) {}
+  set(BGS.includes(k) ? k : 'nebula');
+  requestAnimationFrame(tick);
 })();
 
 /* ---------- 카드 모양 고르기: 백자 / 유리 / 떠 있는 작품 / 먹빛 액자 / 성운 테두리 (localStorage gallery-card) ---------- */
