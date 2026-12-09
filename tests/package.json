@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test pure.test.mjs" },
+  "devDependencies": { "@supabase/supabase-js": "2.45.4" }
+}
